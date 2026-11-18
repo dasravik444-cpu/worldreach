@@ -16,6 +16,7 @@
     dns DOMAIN            is a sending domain set up for delivery (SPF, DKIM, DMARC)?
     whatsapp ...          the WhatsApp queue for the tablet (list | next | mark | test)
     client ...            the follow-ups we run for a client (new | list | preview | run | report | stop)
+    set KEY VALUE         change one setting, e.g.  wr set SENDER_PHONE +91 ...
     pdf                   use your own copy of the overview PDF (saved in the Download folder)
     brochure              build marketing/brochure.pdf again (after changing marketing/brochure.json)
 """
@@ -739,6 +740,54 @@ def print_client_report(r: dict) -> None:
         print(f"    answer from {x['email']}: \"{x['text'][:160]}\"")
 
 
+SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
+            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID")
+
+
+def set_setting(path: Path, key: str, value: str) -> None:
+    """Write KEY=VALUE into settings.txt: the line is replaced where it is (a commented-out one too), or added."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    out, done = [], False
+    for line in lines:
+        bare = line.strip().lstrip("#").strip()
+        if not done and bare.split("=", 1)[0].strip().upper() == key and "=" in bare:
+            out.append(f"{key}={value}")
+            done = True
+        else:
+            out.append(line)
+    if not done:
+        out.append(f"{key}={value}")
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def cmd_set(a) -> int:
+    """wr set SENDER_PHONE "+91 ..."  - one setting without opening the editor."""
+    key = a.key.strip().upper()
+    if key not in SETTABLE:
+        print(f"{key} can't be set this way. These can: {', '.join(SETTABLE)}. For mailboxes and passwords use  wr settings .")
+        return 2
+    value = " ".join(a.value).strip()
+    path = ROOT / "settings.txt"
+    if not path.exists() and (ROOT / "settings-example.txt").exists():
+        path.write_text((ROOT / "settings-example.txt").read_text(encoding="utf-8"), encoding="utf-8")
+    set_setting(path, key, value)
+    print(f"Saved: {key}={value}")
+    if key in ("SENDER_PHONE", "SENDER_NAME", "SENDER_BUSINESS", "POSTAL_ADDRESS"):
+        from .outreach import templates as T
+        from .outreach.leads import Lead
+
+        o = C.load(settings=S.load())
+        lead = Lead(key="sample", business="Iron Temple Fitness", category_key="gym", country="US", market="us",
+                    city="Austin")
+        print("\nThe end of every e-mail now reads:\n")
+        print(T.context(lead, o)["footer"])
+    return 0
+
+
 def cmd_pdf(_a) -> int:
     """Your own copy of the overview (with your phone and e-mail) from the Download folder: the PDF businesses get."""
 
@@ -818,6 +867,9 @@ def build_parser() -> argparse.ArgumentParser:
     cl.add_argument("--dry-run", action="store_true", help="run: only count what is due")
     cl.add_argument("--days", type=int, default=30)
     sub.add_parser("pdf", help="use your own copy of the overview PDF (from the Download folder)")
+    st = sub.add_parser("set", help='one setting, e.g.  wr set SENDER_PHONE "+91 ..."')
+    st.add_argument("key")
+    st.add_argument("value", nargs="+")
     br = sub.add_parser("brochure", help="build the overview PDF again")
     br.add_argument("rest", nargs=argparse.REMAINDER)
     rb = sub.add_parser("robot", help="the robot's timetable: serve | status | log | run JOB")
@@ -835,7 +887,7 @@ def main(argv=None) -> int:
     run = {"check": cmd_check, "preview": cmd_preview, "emails": cmd_emails, "test": cmd_test, "leads": cmd_leads,
            "hunt": cmd_hunt, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp,
-           "brochure": cmd_brochure, "pdf": cmd_pdf,
+           "brochure": cmd_brochure, "pdf": cmd_pdf, "set": cmd_set,
            "client": cmd_client}[a.cmd]
     try:
         if a.cmd in ("emails", "leads", "hunt"):

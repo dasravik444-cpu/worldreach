@@ -125,3 +125,14 @@ def test_wr_pdf_takes_the_owner_s_own_copy_from_download(tmp_path, monkeypatch):
     (down / "Aurenflow-overview.pdf").write_bytes(b"%PDF-1.4 mine")
     assert cli.cmd_pdf(None) == 0
     assert overview_pdf(o).read_bytes() == b"%PDF-1.4 mine"
+
+
+def test_wr_set_changes_one_setting_in_place(tmp_path):
+    f = tmp_path / "settings.txt"
+    f.write_text("SENDER_NAME=Ravik\nSENDER_PHONE=+91 1111\n#POSTAL_ADDRESS=old\nLIVE=no\n")
+    cli.set_setting(f, "SENDER_PHONE", "+91 8240970479")
+    cli.set_setting(f, "POSTAL_ADDRESS", "12 Park Street, Kolkata")
+    cli.set_setting(f, "NOTIFY_EMAIL", "me@x.com")
+    assert f.read_text() == ("SENDER_NAME=Ravik\nSENDER_PHONE=+91 8240970479\nPOSTAL_ADDRESS=12 Park Street, Kolkata\n"
+                             "LIVE=no\nNOTIFY_EMAIL=me@x.com\n")
+    assert S.read_file(f)["SENDER_PHONE"] == "+91 8240970479"
