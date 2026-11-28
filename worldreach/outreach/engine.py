@@ -39,7 +39,7 @@ from .whatsapp import REASONS, result_code, wa_link
 log = get_logger("outreach")
 PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
 REPLY_LABEL = {"positive": "Interested", "negative": "Not interested", "other": "Replied"}
-NEXT_STEP = {"positive": "Answer today: offer a 15-minute call (the overview went out by itself if marked so)",
+NEXT_STEP = {"positive": "Answer today: offer a 5-minute call (the overview went out by itself if marked so)",
              "negative": "Removed - they will not be contacted again",
              "other": "Read the reply and answer it yourself"}
 NO_REPLY_AFTER_DAYS = 5

@@ -207,7 +207,7 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
 
 Thanks for getting back to me. The two-page overview is attached: what we would set up for {business}, what the messages look like, and the prices.
 
-The easiest next step is a 15-minute call.{booking_line} Just reply with a day and time that suits you{whatsapp_line}.
+The easiest next step is a 5-minute call.{booking_line} Just reply with a day and time that suits you{whatsapp_line}.
 
 {sender_first}
 {sender_business}""",

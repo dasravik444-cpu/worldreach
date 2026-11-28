@@ -159,6 +159,24 @@ ART = {
         f'<rect x="94" y="72" width="26" height="9" rx="4.5" fill="{GOLD}"/>'
         f'<rect x="30" y="84" width="100" height="3.5" rx="1.7" fill="{SKY}"/>'
         f'<rect x="30" y="91" width="70" height="3.5" rx="1.7" fill="{SKY}"/>'),
+    "webads": lambda: svg(
+        f'<rect x="8" y="22" width="96" height="70" rx="7" fill="#fff" stroke="{NAVY}" stroke-width="2.2"/>'
+        f'<path d="M8 36 V29 a7 7 0 0 1 7 -7 H97 a7 7 0 0 1 7 7 V36z" fill="{NAVY}"/>'
+        f'<circle cx="17" cy="29" r="2.4" fill="{GOLD}"/><circle cx="24" cy="29" r="2.4" fill="{GOLD_L}"/>'
+        f'<circle cx="31" cy="29" r="2.4" fill="{SKY_D}"/>'
+        f'<rect x="16" y="43" width="42" height="26" rx="3.5" fill="{SKY}"/>'
+        f'<path d="M19 66 L31 53 L39 61 L45 55 L55 66z" fill="{SKY_D}"/><circle cx="49" cy="49" r="3.2" fill="{GOLD}"/>'
+        f'<rect x="64" y="45" width="30" height="4.5" rx="2.2" fill="{NAVY}"/>'
+        f'<rect x="64" y="54" width="25" height="3.2" rx="1.6" fill="{SKY}"/>'
+        f'<rect x="64" y="61" width="21" height="8" rx="4" fill="{GOLD}"/>'
+        f'<rect x="16" y="76" width="78" height="3.2" rx="1.6" fill="{SKY}"/>'
+        f'<rect x="16" y="83" width="52" height="3.2" rx="1.6" fill="{SKY}"/>'
+        f'<path d="M108 66 L134 50 V100 L108 84z" fill="{GOLD}"/>'
+        f'<rect x="98" y="66" width="12" height="18" rx="3" fill="{NAVY}"/>'
+        f'<path d="M102 84 L106 100 H113 L110 84z" fill="{NAVY}"/>'
+        f'<path d="M140 62 l9 -6 M142 75 h11 M140 88 l9 6" stroke="{NAVY}" stroke-width="3"/>'
+        f'<rect x="112" y="20" width="38" height="20" rx="6" fill="{NAVY}"/>'
+        f'<text x="131" y="34.5" text-anchor="middle" font-family="BSans" font-weight="700" font-size="11" fill="#fff">AD</text>'),
     "talk": lambda: svg(
         person(62, 66, NAVY, 1.0) + person(114, 66, GOLD, 1.0, hair="#6B4A32")
         + f'<rect x="36" y="16" width="50" height="30" rx="10" fill="#fff" stroke="{NAVY}" stroke-width="2"/>'

@@ -115,7 +115,7 @@ tablet stays charging on Wi-Fi.
 
 | When | What |
 |---|---|
-| An alert e-mail arrives | A business answered. Reply **within the hour** from the mailbox it wrote to: suggest a 15-minute call. |
+| An alert e-mail arrives | A business answered. Reply **within the hour** from the mailbox it wrote to: suggest a 5-minute call. |
 | Once a day | `wr report` (or the **Replies** tab): anyone still waiting for your answer? |
 | Once a day | `wr status`: is every mailbox sending? A line "SENDING PAUSED" says why and until when. |
 | When the WhatsApp queue has messages | `wr whatsapp` |

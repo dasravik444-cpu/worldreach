@@ -35,7 +35,7 @@ Later answers ("Interested", "Not interested") you set in the **Result** column 
 3. Business tools → **Greeting message** on: "Hi, thanks for messaging Aurenflow! I'm Ravik. Tell me your business
    name and city and I'll send you a two-page overview and a time for a short call."
 4. **Away message** on, outside your hours: "Thanks for your message! I'll reply within a few hours. Ravik"
-5. Quick replies: `/overview` (attach the PDF), `/call` ("Would a 15-minute call this week suit you? Tell me a day
+5. Quick replies: `/overview` (attach the PDF), `/call` ("Would a 5-minute call this week suit you? Tell me a day
    and time, in your time zone."), `/stop` ("Understood, I won't message you again.").
 
 ## Fully automatic WhatsApp: only for our clients' customers

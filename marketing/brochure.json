@@ -2,7 +2,7 @@
   "_comment": "The overview PDF (marketing/brochure.pdf). Change the words here, then: python marketing/build_brochure.py. Your phone and e-mail are NOT kept here (this repository is public): they are added only to your own copy, built with --phone and --email.",
   "brand": "Aurenflow",
   "tagline": "Customer growth for local businesses",
-  "edition": "INT-2026-11c",
+  "edition": "INT-2026-11d",
   "headline": "Bring old customers back. Win new ones.",
   "subline": "We bring past customers back, keep your regulars coming, grow your Google reviews and get you seen by more people. The result: more sales.",
   "services": [
@@ -37,10 +37,10 @@
       "text": "Polite, private and always on time."
     },
     {
-      "art": "website",
+      "art": "webads",
       "wide": true,
-      "title": "Need a website? We build that too.",
-      "text": "A fast, good-looking site that turns visitors into bookings, set up and looked after for you."
+      "title": "Websites and online ads, done for you.",
+      "text": "We build a fast site that turns visitors into bookings, and run your Google, Meta and other online ad campaigns if you need them."
     }
   ],
   "steps": [
@@ -104,7 +104,7 @@
     "Your customer list stays yours, always",
     "Fully within Google's review rules"
   ],
-  "cta_title": "Let's talk for 15 minutes.",
+  "cta_title": "Let's talk for 5 minutes.",
   "cta_text": "We'll look at your customers together and show you the first messages we'd send. No obligation.",
   "contact_fallback": "Simply reply to our e-mail"
 }
