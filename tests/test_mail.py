@@ -346,3 +346,17 @@ def test_typing_mistakes_in_the_mailbox_settings_are_caught():
     assert problems[1] == "" and problems[4] == "" and problems[6] == ""
     assert problems[2] == "gmaio.com looks mistyped - did you mean gmail.com?"
     assert problems[5] == "the same address as mailbox 4: each mailbox needs its own address"
+
+
+def test_one_message_in_an_unknown_encoding_never_stops_the_inbox():
+    from worldreach.mail.smtp import message_text
+
+    odd = raw("Dana <owner@biz.com>", "Re: hello", "Yes please, send it.",
+              Content_Type="text/plain; charset=ansi_x3.110-1983")
+    msg = email.message_from_bytes(odd, policy=policy.default)
+    assert message_text(msg) == "Yes please, send it."
+    imap = FakeIMAP({5: raw("old@x.com", "old", "x"), 6: odd, 7: raw("other@biz2.com", "Re: hi", "No thanks.")})
+    mb = SmtpMailbox("me@gmail.com", "x", imap_factory=lambda: imap)
+    events, _ = mb.scan(known_emails={"owner@biz.com", "other@biz2.com"}, known_msgids={},
+                        cursor={"uid": 5, "validity": "7"})
+    assert {(e.email, e.reply_kind) for e in events} == {("owner@biz.com", "positive"), ("other@biz2.com", "negative")}

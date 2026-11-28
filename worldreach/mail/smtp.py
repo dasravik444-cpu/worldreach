@@ -23,19 +23,37 @@ HEADER_FIELDS = "FROM SUBJECT IN-REPLY-TO REFERENCES X-FAILED-RECIPIENTS AUTO-SU
 MAX_BODY_BYTES = 3_000_000
 
 
+def part_text(part) -> str:
+    """One part's text. A charset Python does not know (seen in the wild: "ansi_x3.110-1983") or broken bytes must
+    never stop the reading of a whole inbox: the bytes are then read as UTF-8, else Latin-1, replacing what fails."""
+    try:
+        text = part.get_content()
+        return text if isinstance(text, str) else str(text)
+    except (LookupError, UnicodeError, ValueError, KeyError, TypeError):
+        data = part.get_payload(decode=True) or b""
+        if not isinstance(data, bytes):
+            return str(data)
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            return data.decode("latin-1", "replace")
+
+
 def message_text(msg) -> str:
     """The readable text of a received message (bounces are multipart/report: every text part)."""
-    part = msg.get_body(preferencelist=("plain", "html")) if hasattr(msg, "get_body") else None
+    try:
+        part = msg.get_body(preferencelist=("plain", "html")) if hasattr(msg, "get_body") else None
+    except (LookupError, UnicodeError, ValueError, KeyError):
+        part = None
     if part is None:
         texts = []
         for p in msg.walk():
-            if p.get_content_maintype() == "text" or p.get_content_type() == "message/delivery-status":
-                try:
-                    texts.append(p.get_content() if p.get_content_type() != "message/delivery-status" else str(p))
-                except Exception:  # noqa: BLE001 - an odd encoding: the raw part will do
-                    texts.append(str(p.get_payload()))
-        return "\n".join(t if isinstance(t, str) else str(t) for t in texts)
-    text = part.get_content()
+            if p.get_content_maintype() == "text":
+                texts.append(part_text(p))
+            elif p.get_content_type() == "message/delivery-status":
+                texts.append(str(p))
+        return "\n".join(texts)
+    text = part_text(part)
     if part.get_content_type() == "text/html":
         text = strip_html(text)
     return text
@@ -161,10 +179,16 @@ class SmtpMailbox(Mailbox):
                     uid = int(re.search(r"UID (\d+)", meta).group(1))
                     ms = re.search(r"RFC822\.SIZE (\d+)", meta)
                     newest = max(newest, uid)
-                    headers = {k.lower(): str(v) for k, v in email.message_from_bytes(item[1] or b"",
-                                                                                      policy=policy.default).items()}
-                    events.extend(self._consider(m, uid, int(ms.group(1)) if ms else 0, headers, known_emails,
-                                                 known_msgids))
+                    try:
+                        headers = {k.lower(): str(v) for k, v in email.message_from_bytes(
+                            item[1] or b"", policy=policy.default).items()}
+                    except (LookupError, UnicodeError, ValueError, TypeError):
+                        continue
+                    try:
+                        events.extend(self._consider(m, uid, int(ms.group(1)) if ms else 0, headers, known_emails,
+                                                     known_msgids))
+                    except (LookupError, UnicodeError, ValueError, KeyError, TypeError, AttributeError):
+                        continue        # one message that cannot be read is skipped, never the whole inbox
             return events, {"uid": max(newest, uids[-1] if uids else last_uid), "validity": validity}
         finally:
             try:
