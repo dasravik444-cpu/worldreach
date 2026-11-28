@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -223,8 +224,15 @@ def cmd_check(_a) -> int:
 
     pdf = overview_pdf(o)
     own = bool(pdf and pdf.parent == S.data_dir())
-    line(own, "overview PDF for interested businesses: " + ("your own copy (with your phone and e-mail)" if own else
-         "the one without your contact details - save yours into Download and type  wr pdf"), warn=True)
+    edition = pdf_edition(pdf.read_bytes()) if pdf else ""
+    latest = pdf_edition((ROOT / "marketing" / "brochure.pdf").read_bytes()) \
+        if (ROOT / "marketing" / "brochure.pdf").is_file() else ""
+    old = bool(own and edition and latest and edition < latest)
+    line(own and not old, "overview PDF for interested businesses: " + (
+        f"your own copy, edition {edition or 'unknown'} - OLDER than the newest ({latest}): save the new PDF into "
+        "Download and type  wr pdf" if old else
+        f"your own copy (with your phone and e-mail), edition {edition or 'unknown'}" if own else
+        "the one without your contact details - save yours into Download and type  wr pdf"), warn=True)
     print("\nAll good." if ok else "\nFix the lines marked [!!] (wr settings), then run  wr check  again.")
     return 0 if ok else 1
 
@@ -788,24 +796,38 @@ def cmd_set(a) -> int:
     return 0
 
 
+def pdf_edition(data: bytes) -> str:
+    """The edition the brochure builder writes into the PDF's title ("Aurenflow overview, edition INT-2026-11d")."""
+    m = re.search(rb"edition ([A-Z]{2,4}-\d{4}-[0-9A-Za-z-]+)", data or b"")
+    return m.group(1).decode() if m else ""
+
+
 def cmd_pdf(_a) -> int:
-    """Your own copy of the overview (with your phone and e-mail) from the Download folder: the PDF businesses get."""
+    """Your own copy of the overview (with your phone and e-mail) from the Download folder: the PDF businesses get.
+    The phone saves a second download as "Aurenflow-overview (2).pdf": every such name counts, and the newest
+    edition wins (then the newest file), so an old copy left in Download is never taken by mistake."""
 
     folders = [Path(p) for p in (os.environ.get("DOWNLOAD_DIR", ""), "/sdcard/Download", str(Path.home() / "Downloads"))
                if p and Path(p).is_dir()]
-    found = sorted((f for d in folders for f in d.glob("Aurenflow-overview*.pdf")), key=lambda f: f.stat().st_mtime)
+    found = []
+    for f in {f.resolve() for d in folders for f in d.glob("Aurenflow-overview*.pdf")}:
+        data = f.read_bytes()
+        if data.startswith(b"%PDF"):
+            found.append((pdf_edition(data), f.stat().st_mtime, f, data))
     if not found:
         print("No Aurenflow-overview....pdf in your Download folder. Save the PDF I sent you there first.")
         return 1
-    data = found[-1].read_bytes()
-    if not data.startswith(b"%PDF"):
-        print(f"{found[-1].name} is not a PDF.")
-        return 1
+    found.sort(key=lambda x: (x[0], x[1]))
+    edition, _, chosen, data = found[-1]
     dest = S.data_dir() / "brochure.pdf"
     tmp = dest.with_suffix(".new")
     tmp.write_bytes(data)
     os.replace(tmp, dest)
-    print(f"Done: {found[-1].name} is now the PDF businesses get when they ask for the overview.")
+    print(f"Done: {chosen.name} (edition {edition or 'unknown'}) is now the PDF businesses get when they ask for "
+          f"the overview.")
+    others = [f"{f.name} ({e or 'edition unknown'})" for e, _, f, _ in found[:-1]]
+    if others:
+        print("Not used (older): " + ", ".join(others) + ". You may delete these from Download.")
     return 0
 
 

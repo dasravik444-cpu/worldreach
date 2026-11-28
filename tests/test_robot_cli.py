@@ -127,6 +127,25 @@ def test_wr_pdf_takes_the_owner_s_own_copy_from_download(tmp_path, monkeypatch):
     assert overview_pdf(o).read_bytes() == b"%PDF-1.4 mine"
 
 
+def test_wr_pdf_takes_the_newest_edition_whatever_the_phone_named_the_file(tmp_path, monkeypatch):
+    import os
+    from worldreach.outreach.engine import overview_pdf
+
+    down = tmp_path / "Download"
+    down.mkdir()
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("DOWNLOAD_DIR", str(down))
+    (tmp_path / "data").mkdir()
+    new = down / "Aurenflow-overview (2).pdf"
+    new.write_bytes(b"%PDF-1.4 /Title (Aurenflow overview, edition INT-2026-11d)")
+    old = down / "Aurenflow-overview.pdf"
+    old.write_bytes(b"%PDF-1.4 /Title (Aurenflow overview, edition INT-2026-11c)")
+    os.utime(new, (1_000_000, 1_000_000))            # the older file on disk, but the newer edition
+    assert cli.cmd_pdf(None) == 0
+    o = C.load(ROOT / "config" / "outreach.toml")
+    assert cli.pdf_edition(overview_pdf(o).read_bytes()) == "INT-2026-11d"
+
+
 def test_wr_set_changes_one_setting_in_place(tmp_path):
     f = tmp_path / "settings.txt"
     f.write_text("SENDER_NAME=Ravik\nSENDER_PHONE=+91 1111\n#POSTAL_ADDRESS=old\nLIVE=no\n")
