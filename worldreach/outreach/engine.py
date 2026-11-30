@@ -43,6 +43,7 @@ NEXT_STEP = {"positive": "Answer today: offer a 5-minute call (the overview went
              "negative": "Removed - they will not be contacted again",
              "other": "Read the reply and answer it yourself"}
 NO_REPLY_AFTER_DAYS = 5
+MIN_FOLLOW_UP_GAP_H = 20     # never two e-mails to the same business within this many hours (also after a weekend)
 WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
 NETWORK_RETRIES, NETWORK_RETRY_S = 3, 60
@@ -492,6 +493,7 @@ class Engine:
         out: list[Item] = []
         sup = self.store.suppressed_values()
         blocked = lambda *vals: any(v and v.lower() in sup for v in vals)  # noqa: E731
+        self._align_follow_ups(now)
         # 1. follow-ups that are due, from the mailbox that wrote the first e-mail
         for t in self.store.q("SELECT * FROM threads WHERE stage='active' AND next_due IS NOT NULL AND next_due<=? "
                               "ORDER BY next_due", (now,)):
@@ -572,6 +574,20 @@ class Engine:
                     self._set_status(lead, STATUS_SKIPPED)     # every address it has was refused by the checker
         return out
 
+    def _align_follow_ups(self, now: float) -> None:
+        """Conversations started under an older follow-up schedule (e.g. days 2 and 5) move to the current one
+        (e.g. days 1 and 2): a follow-up only ever comes earlier, never twice within MIN_FOLLOW_UP_GAP_H hours."""
+        fu = self.o["email"]["follow_up_days"]
+        for t in self.store.q("SELECT email, step, first_sent, last_sent, next_due FROM threads "
+                              "WHERE stage='active' AND next_due IS NOT NULL"):
+            if not t["first_sent"] or t["step"] - 1 >= len(fu):
+                continue
+            want = max(t["first_sent"] + fu[t["step"] - 1] * 86400,
+                       (t["last_sent"] or t["first_sent"]) + MIN_FOLLOW_UP_GAP_H * 3600)
+            if want < t["next_due"] - 60:
+                self.store.conn.execute("UPDATE threads SET next_due=?, updated_at=? WHERE email=?",
+                                        (want, now, t["email"]))
+
     def _stub(self, t) -> Lead:
         market = self.markets.get(t["market"] or "")
         return Lead(key=t["lead_key"], lead_id=t["lead_id"] or "", business=t["business"] or "",
@@ -584,9 +600,8 @@ class Engine:
         addr = box.address if box else item.box
         if item.kind == "new":
             subject, body = T.first_email(item.lead, self.o, mailbox_name=name)
-            path = str(self.o["email"].get("attachment") or "")
-            path = Path(path) if not path or Path(path).is_absolute() else ROOT / path
-            attach = [(_pdf_name(self.o), path.read_bytes())] if str(path) and path.is_file() else None
+            path = first_pdf(self.o)
+            attach = [(_pdf_name(self.o), path.read_bytes())] if path else None
             msg = build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject, body=body,
                                 attachments=attach)
             if self.bcc:
@@ -721,7 +736,8 @@ class Engine:
                 step = t["step"] + 1
                 ids = self.store.msgids(t) + [msgid]
                 more = step - 1 < len(fu)        # follow-ups sent so far = step - 1
-                next_due = (t["first_sent"] + fu[step - 1] * 86400) if more else None
+                next_due = max(t["first_sent"] + fu[step - 1] * 86400, now + MIN_FOLLOW_UP_GAP_H * 3600) \
+                    if more else None
                 self.store.conn.execute("UPDATE threads SET step=?, msgids=?, last_sent=?, next_due=?, stage=?, updated_at=? "
                                         "WHERE email=?", (step, jdump(ids), now, next_due,
                                                           "active" if more else "completed", now, addr))
@@ -972,6 +988,18 @@ def overview_pdf(o: dict) -> Path | None:
         return own
     path = Path(str(o["auto_reply"].get("attachment") or ""))
     path = path if path.is_absolute() else ROOT / path
+    return path if path.is_file() else None
+
+
+def first_pdf(o: dict) -> Path | None:
+    """The PDF on FIRST e-mails ([email] attachment): "brochure" = the same two-page overview interested businesses
+    get (your own copy with your phone and e-mail, put in place by  wr pdf ); a path = that file; empty = none."""
+    value = str(o["email"].get("attachment") or "").strip()
+    if not value:
+        return None
+    if value.lower() in ("brochure", "overview", "yes", "true"):
+        return overview_pdf(o)
+    path = Path(value) if Path(value).is_absolute() else ROOT / value
     return path if path.is_file() else None
 
 

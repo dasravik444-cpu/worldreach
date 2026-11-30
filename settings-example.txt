@@ -16,6 +16,9 @@ POSTAL_ADDRESS=
 BOOKING_LINK=
 # Optional: where "a business replied" alerts go (empty = the mailbox that got the reply)
 NOTIFY_EMAIL=
+# The watchdog (docs/WATCHDOG.md): your check's ping address at healthchecks.io. The robot checks in every 10
+# minutes; when it goes quiet (tablet off, Termux closed, no internet) or an e-mail run fails, you get an e-mail.
+HEARTBEAT_URL=
 
 # 3. Your mailboxes (up to 6). Each one sends its own share and warms up by itself. Leave the ones you do not have
 #    empty.

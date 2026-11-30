@@ -103,8 +103,75 @@ overture = ["cafe", "coffee_shop", "tea_room", "breakfast_and_brunch_restaurant"
 [[categories]]
 key = "bar"
 label = "Bar / Pub"
-enabled = false   # few keep a guest list; switch on for a city where the others run out
+# On since 1 Dec 2026: bars buy ads, and many run events with a guest list.
 queries = ["bar", "pub"]
 match = ["bar", "pub", "tavern", "brewery", "brewpub", "wine bar", "cocktail", "gastropub"]
 osm = ['["amenity"="bar"]', '["amenity"="pub"]']
 overture = ["bar", "pub", "cocktail_bar", "wine_bar", "brewery", "gastropub", "irish_pub", "tapas_bar"]
+
+# ---- Added 1 Dec 2026: we also run online ads (Google, Facebook, Instagram, WhatsApp), so every local business
+# that wins its customers nearby is a fit, not only the ones with a customer list. Codes with * are patterns.
+
+[[categories]]
+key = "home_services"
+label = "Home services (plumber, electrician, HVAC, roofer, cleaner, landscaper)"
+queries = ["plumber", "electrician", "hvac", "roofer", "house cleaning", "landscaping"]
+match = ["plumb", "electric", "hvac", "heating", "air condition", "roof", "landscap", "lawn", "clean", "pest",
+         "painting", "handyman", "locksmith", "garage door", "pool service", "tree service", "flooring", "remodel"]
+osm = ['["craft"="plumber"]', '["craft"="electrician"]', '["craft"="hvac"]', '["craft"="roofer"]',
+       '["craft"="gardener"]', '["craft"="painter"]', '["shop"="locksmith"]', '["craft"="locksmith"]']
+overture = ["plumbing", "plumber", "electrician", "hvac_services", "heating_and_air_conditioning", "roofing",
+            "landscaping", "lawn_care", "gardener", "home_cleaning", "house_cleaning", "carpet_cleaning",
+            "pest_control", "painting", "handyman", "locksmith", "*plumb*", "*electrician*", "*hvac*", "*roofing*",
+            "*landscap*", "*lawn_*", "*house_clean*", "*home_clean*", "*carpet_clean*", "*window_wash*",
+            "*pest_control*", "*handyman*", "*locksmith*", "*garage_door*", "*pool_clean*", "*pool_service*",
+            "*tree_service*", "*gutter*", "*flooring*", "*remodel*", "*_contractor"]
+
+[[categories]]
+key = "retail"
+label = "Shop (florist, bakery, boutique, jeweller, gifts)"
+queries = ["florist", "bakery", "boutique", "jewelry store", "gift shop"]
+match = ["florist", "flower", "bakery", "patisserie", "cake", "boutique", "clothing", "jewel", "gift", "bridal",
+         "bicycle", "bike shop", "furniture", "home decor"]
+osm = ['["shop"="florist"]', '["shop"="bakery"]', '["shop"="pastry"]', '["shop"="boutique"]', '["shop"="clothes"]',
+       '["shop"="jewelry"]', '["shop"="gift"]', '["shop"="bicycle"]', '["shop"="furniture"]']
+overture = ["florist", "flowers_and_gifts_shop", "bakery", "boutique", "clothing_store", "jewelry_store", "gift_shop",
+            "bicycle_shop", "furniture_store", "*florist*", "*flower*", "*bakery*", "*patisserie*", "*cake_shop*",
+            "*boutique*", "*clothing_store*", "*jewelry*", "*gift_shop*", "*bridal*", "*bicycle*", "*home_decor*"]
+
+[[categories]]
+key = "events"
+label = "Photographer / Wedding & event venue"
+queries = ["photographer", "wedding venue", "event venue", "event planner"]
+match = ["photograph", "wedding", "event", "venue", "banquet"]
+osm = ['["craft"="photographer"]', '["amenity"="events_venue"]']
+overture = ["photographer", "wedding_planning", "event_planning", "venue_and_event_space", "*photograph*",
+            "*wedding*", "*event_venue*", "*event_planning*", "*banquet*"]
+
+[[categories]]
+key = "learning"
+label = "Music / Driving / Language school, tutoring"
+queries = ["music school", "driving school", "tutoring", "language school"]
+match = ["music school", "music lesson", "driving school", "tutor", "language school", "art class", "cooking class"]
+osm = ['["amenity"="music_school"]', '["amenity"="driving_school"]', '["amenity"="language_school"]']
+overture = ["music_school", "driving_school", "tutoring_center", "language_school", "art_school", "cooking_school",
+            "*music_school*", "*music_lesson*", "*driving_school*", "*tutor*", "*language_school*", "*art_class*",
+            "*cooking_class*", "*cooking_school*"]
+
+[[categories]]
+key = "realestate"
+label = "Real estate agent"
+queries = ["real estate agent", "realtor"]
+match = ["real estate", "realtor", "realty", "estate agent", "lettings"]
+osm = ['["office"="estate_agent"]']
+overture = ["real_estate_agent", "real_estate", "*real_estate_agen*", "*realtor*", "*estate_agent*"]
+
+[[categories]]
+key = "leisure"
+label = "Fun & leisure (escape room, bowling, golf, trampoline park)"
+queries = ["escape room", "bowling", "golf", "trampoline park"]
+match = ["escape", "bowling", "golf", "trampoline", "axe throw", "karting", "climbing"]
+osm = ['["leisure"="escape_game"]', '["leisure"="bowling_alley"]', '["leisure"="golf_course"]',
+       '["leisure"="miniature_golf"]', '["leisure"="trampoline_park"]']
+overture = ["escape_rooms", "bowling_alley", "golf_course", "mini_golf", "*escape_room*", "*bowling*", "*golf*",
+            "*trampoline*", "*axe_throw*", "*karting*"]

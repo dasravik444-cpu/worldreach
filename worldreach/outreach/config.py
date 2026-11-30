@@ -28,7 +28,7 @@ DEFAULTS: dict = {
     "email": {
         "enabled": True,
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
-        "follow_up_days": [2, 5],
+        "follow_up_days": [1, 2],
         # The business's own office hours, in its own time zone.
         "window_start": "08:30", "window_end": "16:30", "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates

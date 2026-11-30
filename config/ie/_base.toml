@@ -21,6 +21,8 @@ require_contact = true
 exclude_closed = true
 allow_unmatched_categories = false
 exclude_chains = [
+  "sherry fitzgerald", "dng", "re/max", "remax", "lisney", "interflora", "pandora", "weir & sons", "warrens",
+  "leisureplex", "bowlero", "topgolf",
   "supermac", "mcdonald", "burger king", "apache pizza", "abrakebabra", "costa", "starbucks", "insomnia", "butlers",
   "eddie rockets", "milano", "wagamama", "pizza hut", "domino", "flyefit", "gym plus", "energie fitness",
   "anytime fitness", "ben dunne", "west wood club", "toni & guy", "peter mark", "maldron", "clayton hotel",

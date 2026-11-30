@@ -13,7 +13,7 @@ studios, martial arts schools, salons and spas, hotels, restaurants, groomers an
 |---|---|
 | **Lead finder** (`leadgen/`) | Businesses of these kinds, city by city, from open map data (Overture Maps, OpenStreetMap) and their own websites. Only businesses with an e-mail address or a published WhatsApp number go into the Google Sheet. |
 | **Mailboxes** (`worldreach/mail/`) | Up to 6: Gmail (app password), Outlook / Hotmail (Microsoft sign-in), or a mailbox on your own domain. |
-| **Sending engine** (`worldreach/outreach/`) | Every hour, in each business's own office hours: reads replies and bounces, sends follow-ups (day 2 and day 5) and new e-mails. Each mailbox warms up by itself (50, 100, 200 ... 500 a day) and stops by itself when something goes wrong. A plain "yes" gets the overview PDF back at once. |
+| **Sending engine** (`worldreach/outreach/`) | Every hour, in each business's own office hours: reads replies and bounces, sends follow-ups (the next day and the day after) and new e-mails, the two-page overview attached to each first e-mail. Each mailbox warms up by itself (50, 100, 200 ... 500 a day) and stops by itself when something goes wrong. A plain "yes" gets the overview PDF back at once. A watchdog (healthchecks.io, docs/WATCHDOG.md) e-mails you when the robot goes quiet. |
 | **WhatsApp queue** | Messages for you to send with one tap (never by a machine: WhatsApp bans that). |
 | **Client follow-ups** (`worldreach/clients/`) | The service itself: review requests, come-back reminders, win-back notes and payment reminders to a client's customers. |
 | **Robot** (`worldreach/robot.py`) | The timetable: e-mails hourly, lead search daily, updates, backups. |

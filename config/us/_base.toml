@@ -23,6 +23,13 @@ exclude_closed = true
 allow_unmatched_categories = false
 # Chains and franchises decide centrally - poor leads. (Brands the open data knows are also skipped automatically.)
 exclude_chains = [
+  "roto-rooter", "mr. rooter", "mr rooter", "servpro", "servicemaster", "molly maid", "merry maids", "the maids",
+  "two men and a truck", "terminix", "orkin", "truegreen", "trugreen", "aire serv", "one hour heating", "benjamin franklin plumbing",
+  "mr. electric", "re/max", "remax", "keller williams", "coldwell banker", "century 21", "berkshire hathaway",
+  "sotheby", "compass real estate", "exp realty", "redfin", "edible arrangements", "1-800-flowers", "ftd",
+  "nothing bundt", "crumbl", "kay jewelers", "zales", "jared", "pandora", "kumon", "sylvan", "mathnasium",
+  "huntington learning", "school of rock", "bowlero", "topgolf", "main event", "dave & buster", "sky zone",
+  "urban air", "altitude trampoline",
   "mcdonald", "starbucks", "chick-fil-a", "taco bell", "wendy's", "burger king", "subway", "chipotle", "panera",
   "dunkin", "domino", "pizza hut", "papa john", "little caesars", "sonic drive", "whataburger", "jack in the box",
   "in-n-out", "five guys", "shake shack", "olive garden", "applebee", "chili's", "ihop", "denny's", "waffle house",

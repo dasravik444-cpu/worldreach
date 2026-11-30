@@ -22,6 +22,9 @@ require_contact = true
 exclude_closed = true
 allow_unmatched_categories = false
 exclude_chains = [
+  "dyno-rod", "dyno rod", "pimlico plumbers", "rentokil", "british gas", "foxtons", "purplebricks", "savills",
+  "knight frank", "winkworth", "countrywide", "connells", "your move", "interflora", "warburtons", "pandora",
+  "h.samuel", "ernest jones", "goldsmiths", "hollywood bowl", "tenpin", "topgolf", "trampoline park group",
   "mcdonald", "kfc", "burger king", "subway", "greggs", "costa", "starbucks", "caffe nero", "caffè nero", "pret",
   "nando", "wagamama", "pizza express", "pizzaexpress", "zizzi", "ask italian", "prezzo", "frankie & benny",
   "harvester", "toby carvery", "wetherspoon", "all bar one", "slug and lettuce", "browns", "miller & carter",

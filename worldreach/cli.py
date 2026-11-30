@@ -109,7 +109,9 @@ def sample_leads(markets) -> list:
     names = {"gym": "Iron Temple Fitness", "studio": "Lotus Yoga Studio", "martial_arts": "Tiger Karate Academy",
              "salon": "Maple Street Salon", "spa": "Stillwater Day Spa", "hotel": "The Harbour Inn",
              "pets": "Happy Paws Grooming", "auto": "Westside Auto Repair", "restaurant": "Olive & Thyme",
-             "cafe": "Daily Grind Cafe", "bar": "The Copper Tap"}
+             "cafe": "Daily Grind Cafe", "bar": "The Copper Tap", "home_services": "Bluebird Plumbing & Heating",
+             "retail": "Petal & Stem Florist", "events": "Golden Hour Photography", "learning": "Harmony Music School",
+             "realestate": "Northgate Realty", "leisure": "Lockbox Escape Rooms"}
     for m in markets:
         city, tz = next(iter(m.cities.values()))
         for i, c in enumerate(m.categories):
@@ -233,6 +235,18 @@ def cmd_check(_a) -> int:
         "Download and type  wr pdf" if old else
         f"your own copy (with your phone and e-mail), edition {edition or 'unknown'}" if own else
         "the one without your contact details - save yours into Download and type  wr pdf"), warn=True)
+    from .outreach.engine import first_pdf
+    line(True, "first e-mails: " + ("the overview PDF is attached" if first_pdf(o) else
+                                    "no attachment (the PDF goes to businesses that answer yes)") +
+         f"; follow-ups on day {' and '.join(str(d) for d in o['email']['follow_up_days'])}")
+    from .robot import heartbeat_url, send_ping
+    hb = heartbeat_url(settings)
+    answered = bool(hb and send_ping(hb))
+    line(answered, "watchdog: " + (
+        "healthchecks.io answered - you get an e-mail when the robot goes quiet" if answered else
+        "healthchecks.io did not answer - check HEARTBEAT_URL (docs/WATCHDOG.md)" if hb else
+        "not set up - nobody tells you when the robot stops (docs/WATCHDOG.md, then  wr set HEARTBEAT_URL ...)"),
+         warn=True)
     print("\nAll good." if ok else "\nFix the lines marked [!!] (wr settings), then run  wr check  again.")
     return 0 if ok else 1
 
@@ -749,7 +763,7 @@ def print_client_report(r: dict) -> None:
 
 
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
-            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID")
+            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "HEARTBEAT_URL")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:

@@ -343,3 +343,73 @@ def test_the_dashboard_tab_shows_everything_at_a_glance(tmp_path):
     assert rows["Businesses written to"]["Now"] == 3 and rows["Replies"]["Details"].startswith("interested 0; other 1")
     assert rows["Businesses in Leads US"]["Now"] == 8 and rows["Businesses in Leads US"]["Details"].endswith(": 5")
     assert "answer the businesses that replied (1" in rows["What to do now"]["Now"]
+
+
+def test_first_emails_carry_the_brochure_and_say_so_and_mention_the_ads(tmp_path, monkeypatch):
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))          # no own copy: the PDF named in auto_reply
+    pdf = tmp_path / "brochure.pdf"
+    pdf.write_bytes(b"%PDF-1.4 brochure")
+    o = outreach_config(email={"attachment": "brochure", "follow_up_days": [1, 2]},
+                        auto_reply={"enabled": True, "attachment": str(pdf)})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(4)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-01", leads=leads, o=o)
+    first = [m for _, m in mb.sent]
+    assert len(first) == 4
+    for m in first:
+        assert [p.get_filename() for p in m.iter_attachments()] == ["Aurenflow-brochure.pdf"]
+        assert next(m.iter_attachments()).get_content() == b"%PDF-1.4 brochure"
+        text = body_text(m)
+        assert "attached" in text and "5-minute call" in text and "Facebook" in text
+        assert "Shall I send you" not in text
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-02", leads=leads, o=o)
+    follow = [m for _, m in mb.sent[4:]]
+    assert len(follow) == 4 and all(not list(m.iter_attachments()) for m in follow)
+
+
+def test_three_emails_first_then_the_next_day_and_the_day_after(tmp_path):
+    o = outreach_config(email={"follow_up_days": [1, 2]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(3)
+    per_day = {}
+    for day in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"):     # Tuesday to Friday
+        before = len(mb.sent)
+        run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
+        per_day[day] = [str(m["To"]) for _, m in mb.sent[before:]]
+    to = sorted(per_day["2026-12-01"])
+    assert len(to) == 3
+    assert sorted(per_day["2026-12-02"]) == to and sorted(per_day["2026-12-03"]) == to
+    assert per_day["2026-12-04"] == []                                      # three e-mails, then quiet
+    texts = [body_text(m) for _, m in mb.sent]
+    assert sum("short follow-up" in t for t in texts) == 3 and sum("Last note from me" in t for t in texts) == 3
+
+
+def test_a_friday_start_follows_up_monday_and_tuesday_never_twice_a_day(tmp_path):
+    o = outreach_config(email={"follow_up_days": [1, 2]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(2)
+    sent = {}
+    for day in ("2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09"):     # Friday, Monday, Tuesday, Wednesday
+        before = len(mb.sent)
+        run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
+        sent[day] = len(mb.sent) - before
+    assert sent == {"2026-12-04": 2, "2026-12-07": 2, "2026-12-08": 2, "2026-12-09": 0}
+
+
+def test_conversations_from_the_old_schedule_move_to_the_new_one(tmp_path):
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(2)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-01", leads=leads,
+            o=outreach_config(email={"follow_up_days": [2, 5]}))
+    before = len(mb.sent)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-02", leads=leads,
+            o=outreach_config(email={"follow_up_days": [1, 2]}))
+    assert len(mb.sent) - before == 2                                       # day 1 now, not day 2

@@ -112,6 +112,79 @@ GROUPS: dict[str, dict] = {
                 "own customer list, and there is nothing to install.",
         "math": "if {business} has 600 customers who are due and 5 in 100 book, that is 30 jobs",
     },
+    "home": {
+        "audience": "home service businesses", "people": "customers", "topic": "repeat jobs and new customers",
+        "subjects": ["past customers of {business}", "{business}: repeat jobs", "a question about {business}"],
+        "pain": ["Most homeowners forget who fixed things for them last year, and call whoever shows up first on "
+                 "Google next time.",
+                 "A happy customer is the best source of the next job, but almost nobody asks them for a review or "
+                 "reminds them when the next service is due."],
+        "what": "We do that follow-up for you: a reminder when a customer is due for the next service, a Google review "
+                "request after each job, and a friendly note to past customers. It runs from your own customer "
+                "list, and there is nothing to install.",
+        "math": "if {business} has 400 past customers and 5 in 100 book again, that is 20 jobs from people who "
+                "already trust you",
+    },
+    "retail": {
+        "audience": "local shops", "people": "customers", "topic": "bringing past customers back to the shop",
+        "subjects": ["past customers of {business}", "{business}: customers who came once",
+                     "a question about {business}"],
+        "pain": ["Most shops have customers who bought once, loved it, and were never invited back.",
+                 "A customer who has bought before is far easier to win than a new one; they usually only need a "
+                 "reason to come back."],
+        "what": "We do that follow-up for you: a friendly note to past customers before the dates that matter, a "
+                "thank-you with a Google review request after a purchase, and a welcome back to the ones who "
+                "drifted away. It runs from your own customer list, and there is nothing to install.",
+        "math": "if {business} has 800 past customers and 4 in 100 come back, that is 32 sales from people who "
+                "already know you",
+    },
+    "events": {
+        "audience": "photographers and event venues", "people": "clients", "topic": "reviews and referrals",
+        "subjects": ["past clients of {business}", "{business}: reviews and referrals", "a question about {business}"],
+        "pain": ["Most of your next bookings come from past clients and their friends, but once the event is over "
+                 "nobody writes to them.",
+                 "Clients are happiest right after their day, and almost nobody asks them for a review then."],
+        "what": "We do that follow-up for you: a thank-you with a Google review request after each event, an "
+                "anniversary note, and a friendly ask for referrals. It runs from your own client list, and there "
+                "is nothing to install.",
+        "math": "if {business} writes to 300 past clients and 3 in 100 send a friend, that is 9 bookings",
+    },
+    "learning": {
+        "audience": "schools and tutors", "people": "students", "topic": "bringing past students back",
+        "subjects": ["past students of {business}", "{business}: students who stopped", "a question about {business}"],
+        "pain": ["Most schools have students who stopped after a term and meant to come back, and parents who "
+                 "forgot to re-enrol.",
+                 "A student who stopped is far easier to win back than a new one, but nobody has the time to write "
+                 "to each of them."],
+        "what": "We do that follow-up for you: a friendly note to past students and parents before each new term, "
+                "polite reminders for unpaid fees, and a Google review request to happy families. It runs from your "
+                "own student list, and there is nothing to install.",
+        "math": "if {business} has 200 past students and 5 in 100 return, that is 10 students back",
+    },
+    "realestate": {
+        "audience": "real estate agents", "people": "clients", "topic": "staying in touch with past clients",
+        "subjects": ["past clients of {business}", "{business}: repeat clients and referrals",
+                     "a question about {business}"],
+        "pain": ["Most agents lose touch with clients after the sale, and the next sale or referral goes to "
+                 "whoever wrote to them last.",
+                 "Past clients are the best source of new listings, but staying in touch with each of them takes "
+                 "time nobody has."],
+        "what": "We do that follow-up for you: a friendly check-in with past clients through the year, a Google "
+                "review request after each sale, and a polite ask for referrals. It runs from your own client "
+                "list, and there is nothing to install.",
+        "math": "if {business} keeps in touch with 300 past clients and 2 in 100 refer a friend, that is 6 new "
+                "clients",
+    },
+    "leisure": {
+        "audience": "leisure venues", "people": "guests", "topic": "bringing past guests back",
+        "subjects": ["past guests of {business}", "{business}: guests who came once", "a question about {business}"],
+        "pain": ["Most guests had a great time, meant to come back with friends, and never did.",
+                 "Groups and birthdays come back every year, but only if someone reminds them."],
+        "what": "We send that reminder for you: a friendly invitation to past guests, a note before birthdays and "
+                "holidays, and a Google review request after a visit. It runs from your own booking list, and "
+                "there is nothing to install.",
+        "math": "if {business} has 1,000 past guests and 3 in 100 book again, that is 30 bookings",
+    },
     "default": {
         "audience": "local businesses", "people": "customers", "topic": "bringing past customers back",
         "subjects": ["past customers of {business}", "{business}: customers who came once",
@@ -136,6 +209,12 @@ _GROUP_WORDS = {
     "hotel": ("hotel", "guest", "bnb", "hostel", "motel", "inn", "resort", "lodg"),
     "pets": ("pet", "vet", "groom", "kennel"),
     "auto": ("auto", "garage", "car_wash", "car", "detail", "tire"),
+    "home": ("home_services", "plumb", "electric", "hvac", "roof", "landscap", "cleaning"),
+    "retail": ("retail", "florist", "boutique", "jewel", "gift"),
+    "events": ("events", "photo", "wedding", "venue"),
+    "learning": ("learning", "school", "tutor"),
+    "realestate": ("realestate", "real_estate", "realtor"),
+    "leisure": ("leisure", "escape", "bowling", "golf", "trampoline"),
 }
 
 
@@ -154,6 +233,8 @@ EN = {
 {intro}
 
 {pain} {what}
+
+{ads}
 
 {cta}
 
@@ -182,6 +263,30 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
 {sender_first}
 {footer}""",
     ],
+    # The same follow-ups when the two-page overview was attached to the first e-mail ([email] attachment).
+    "follow_ups_attached": [
+        """{greeting}
+
+A short follow-up on my note about {topic}. In plain numbers: {math}. You approve every message first. We also run Google, Facebook, Instagram and WhatsApp ads.
+
+{cta2}
+
+{sender_first}
+{footer}""",
+        """{greeting}
+
+Last note from me. If {topic} is not a priority for {business} right now, no problem at all, and I won't write again. If it is, reply "yes" and we'll find 5 minutes for a call; the overview is in my first e-mail.
+
+All the best,
+{sender_first}
+{footer}""",
+        """{greeting}
+
+I said I would not write again, so only this: the offer stands whenever {topic} becomes a priority for {business}. A one-word reply is enough.
+
+{sender_first}
+{footer}""",
+    ],
     "intro_usp": ['I came across {business} and liked this line on your website: "{usp}".',
                   'I was reading about {business}, and this line on your website stayed with me: "{usp}".'],
     "intro_plain": ["I came across {business} while looking at {audience} in {place}.",
@@ -192,6 +297,16 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
     "cta": ['Would it be worth sending you a two-page overview? A one-word "yes" is enough.',
             'Shall I send you a two-page overview of how it works? Just reply "yes".',
             'Would a two-page overview be useful? A reply with "yes" is all it takes.'],
+    "cta_attached": ['I have attached a two-page overview. Would a 5-minute call be worth it? A one-word "yes" is enough.',
+                     'The two-page overview is attached. Shall we have a quick 5-minute call? Just reply "yes".',
+                     'A two-page overview is attached. Would a 5-minute call be useful? A reply with "yes" is all it '
+                     'takes.'],
+    "cta2_attached": ['Did you get a chance to look at the overview I sent? Would a 5-minute call be worth it?',
+                      'Shall we have a quick 5-minute call this week? A "yes" is enough.'],
+    # What we also do: online ads (marketing/brochure.json). One short sentence, no price, no promise.
+    "ads": ["We can also run your Google, Facebook, Instagram or WhatsApp ads to bring in new customers.",
+            "If you want new customers as well, we also run Google, Facebook, Instagram and WhatsApp ad campaigns.",
+            "And for new customers, we can run your Google, Facebook, Instagram or WhatsApp ads too."],
     "cta2": ['Shall I send the two-page overview? A "yes" is enough.',
              'Would you like the two-page overview? Just reply "yes".'],
     "greeting_named": ["Hi {first_name},"],
@@ -205,7 +320,7 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
     # To a business that answered "yes" / "send details": the overview, at once, in the same conversation.
     "auto_reply": """{greeting}
 
-Thanks for getting back to me. The two-page overview is attached: what we would set up for {business}, what the messages look like, and the prices.
+Thanks for getting back to me. The two-page overview is attached: what we would set up for {business}, what the messages look like, and the online ads we can run for you.
 
 The easiest next step is a 5-minute call.{booking_line} Just reply with a day and time that suits you{whatsapp_line}.
 
@@ -220,7 +335,7 @@ The easiest next step is a 5-minute call.{booking_line} Just reply with a day an
 }
 LANGS = {"en": EN}
 
-PLACEHOLDERS = {"greeting", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
+PLACEHOLDERS = {"ads", "greeting", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
                 "first_name_or_there", "audience", "people", "place", "usp", "sender_name", "sender_first",
                 "sender_business", "sender_phone", "sender_address", "sender_website", "footer", "phone_line",
                 "address_line", "source_line", "booking_line", "whatsapp_line"}
@@ -299,13 +414,20 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     ctx["pain"] = render(pick(g["pain"], seed + "|p"), ctx)
     ctx["what"] = render(g["what"], ctx)
     ctx["math"] = render(g["math"], ctx)
-    ctx["cta"] = render(pick(t["cta"], seed + "|c"), ctx)
-    ctx["cta2"] = render(pick(t["cta2"], seed + "|c2"), ctx)
+    attached = first_attachment(o)
+    ctx["ads"] = render(pick(t["ads"], seed + "|a"), ctx)
+    ctx["cta"] = render(pick(t["cta_attached" if attached else "cta"], seed + "|c"), ctx)
+    ctx["cta2"] = render(pick(t["cta2_attached" if attached else "cta2"], seed + "|c2"), ctx)
     rules = pack.rules
     source = t["source_line"] if rules.privacy_notice else (t["offer_line"] if rules.postal_address_required else "")
     ctx["source_line"] = (render(source, ctx) + " ") if source else ""
     ctx["footer"] = render(t["footer"], ctx)
     return ctx
+
+
+def first_attachment(o: dict) -> bool:
+    """Does the first e-mail carry the two-page overview ([email] attachment in config/outreach.toml)?"""
+    return bool(str((o.get("email") or {}).get("attachment") or "").strip())
 
 
 def subject_for(lead, o: dict) -> str:
@@ -323,7 +445,9 @@ def first_email(lead, o: dict, *, mailbox_name: str = "") -> tuple[str, str]:
 def follow_up(lead, o: dict, n: int, *, mailbox_name: str = "") -> str:
     """The n-th follow-up (1 = the first one)."""
     ctx = context(lead, o, mailbox_name=mailbox_name)
-    options = texts(o, PACKS.get(lead.country or "US", PACKS["US"]).language)["follow_ups"]
+    t = texts(o, PACKS.get(lead.country or "US", PACKS["US"]).language)
+    options = t["follow_ups_attached" if first_attachment(o) and not (o.get("texts") or {}).get("follow_ups")
+                else "follow_ups"]
     return render(options[min(n - 1, len(options) - 1)], ctx)
 
 

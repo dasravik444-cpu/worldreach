@@ -6,6 +6,7 @@
     SENDER_PHONE=+91 ...                WhatsApp / phone under every e-mail
     POSTAL_ADDRESS=...                  required by US and Canadian law in every sales e-mail
     NOTIFY_EMAIL=...                    where "a business replied" alerts go
+    HEARTBEAT_URL=https://hc-ping.com/...   the watchdog: an outside service that e-mails you when the robot goes quiet
 
     MAILBOX_1=gmail                     gmail | outlook | smtp
     MAILBOX_1_ADDRESS=you@gmail.com

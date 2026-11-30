@@ -3,9 +3,15 @@
 
 [email]
 enabled = true
-# Follow-ups: days after the first e-mail. Any reply stops them. They count towards each mailbox's daily limit:
-# with [2, 5] every new business costs up to 3 e-mails, so 500 a day reaches about 170 new businesses a day.
-follow_up_days = [2, 5]
+# Follow-ups: days after the first e-mail (the owner's choice, 1 Dec 2026: the next day and the day after, so every
+# business gets 3 e-mails). Only on working days in their office hours, never two within 20 hours; any reply, "no"
+# or bounce stops them. They count towards each mailbox's daily limit: every new business costs up to 3 e-mails,
+# so 480 a day reaches about 160 new businesses a day.
+follow_up_days = [1, 2]
+# The two-page overview on every FIRST e-mail (the owner's choice, 1 Dec 2026): "brochure" = your own copy, put in
+# place by  wr pdf . Leave it empty ("") to send it only to businesses that answer "yes" - attachments from new
+# mailboxes land in spam more often: watch the bounce and spam brakes in  wr status .
+attachment = "brochure"
 # The business's own office hours, in its own time zone, on its working days.
 window_start = "08:30"
 window_end = "16:30"

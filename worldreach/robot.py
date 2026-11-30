@@ -3,7 +3,8 @@
     clients  every hour at :20: the follow-ups we run for our own clients (worldreach/clients/)
     emails   every hour at :35, around the clock - but only while it is office hours somewhere we have businesses
              (replies and bounces are read, follow-ups and new e-mails sent)
-    leads    once a day: the next city's businesses, then the e-mail hunt for them
+    leads    once a day: the next city's businesses, then the e-mail hunt for them (and twice more on Saturdays
+             and Sundays, when no e-mails go out)
     hunt     once a day: more e-mail hunting in cities searched before
     update   once a day: the newest version from GitHub (kept only if it starts cleanly)
     backup   once a day: a copy of the outreach memory (last 7 days kept)
@@ -26,7 +27,9 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -46,17 +49,21 @@ class Job:
     timeout_min: float
     switch: str                        # the settings.txt key that turns it off with "no"
     late_hours: float = 6.0            # a missed start still runs when the robot is back within this time
+    days: tuple[int, ...] = ()         # only on these weekdays (0 = Monday); empty = every day
 
 
 JOBS = {
     "update": Job("update", "newest version", ("07:30",), 20, "ROBOT_AUTO_UPDATE"),
     "backup": Job("backup", "backup of the memory", ("07:45",), 10, "ROBOT_BACKUP", 20.0),
-    "leads": Job("leads", "lead search", ("08:00",), 170, "ROBOT_LEADS"),
+    "leads": Job("leads", "lead search", ("08:00",), 200, "ROBOT_LEADS"),
+    # Saturdays and Sundays no e-mails go out anywhere: the tablet searches for businesses instead.
+    "leads_weekend": Job("leads_weekend", "weekend lead search", ("15:00", "21:00"), 200, "ROBOT_LEADS", 2.0,
+                         (5, 6)),
     "hunt": Job("hunt", "e-mail hunt", ("11:15",), 60, "ROBOT_HUNT", 2.0),
     "emails": Job("emails", "e-mail run", ("hourly:35",), 58, "ROBOT_EMAILS", 0.75),
     "clients": Job("clients", "clients' follow-ups", ("hourly:20",), 14, "ROBOT_CLIENTS", 0.5),
 }
-PRIORITY = ["emails", "clients", "update", "backup", "leads", "hunt"]
+PRIORITY = ["emails", "clients", "update", "backup", "leads", "leads_weekend", "hunt"]
 
 
 def data() -> Path:
@@ -81,6 +88,8 @@ def slots(job: Job, settings: dict, now: float) -> list[float]:
     out = []
     for offset in (-1, 0, 1):
         day = today + timedelta(days=offset)
+        if job.days and day.weekday() not in job.days:
+            continue
         for t in job_times(job, settings):
             if t.startswith("hourly:"):
                 out += [day.replace(hour=h, minute=int(t[7:])).timestamp() for h in range(24)]
@@ -162,6 +171,42 @@ def beat(st: dict) -> None:
     st["heartbeat"] = int(time.time())
     st["pid"] = os.getpid()
     save_status(st)
+    ping()
+
+
+# ------------------------------------------------------------------ the watchdog (docs/WATCHDOG.md)
+# A robot that has stopped cannot say so: the tablet is off, Termux was closed, the internet is gone. So the robot
+# checks in with an outside service (healthchecks.io, HEARTBEAT_URL in settings.txt) every PING_EVERY_S seconds,
+# also during long jobs; when the check-ins stop, that service e-mails the owner. A failed e-mail or lead run is
+# reported at once (".../fail"); the next check-in marks it well again.
+PING_EVERY_S = 600
+_watch = {"url": "", "last": 0.0}
+
+
+def heartbeat_url(settings: dict) -> str:
+    url = str(settings.get("HEARTBEAT_URL") or "").strip().rstrip("/")
+    return url if url.startswith("https://") else ""
+
+
+def send_ping(url: str, body: str = "", timeout: float = 15) -> bool:
+    try:
+        req = urllib.request.Request(url, data=body.encode("utf-8")[:9000] if body else None,
+                                     headers={"User-Agent": "WorldReach-robot"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return 200 <= r.status < 300
+    except Exception:  # noqa: BLE001 - no internet: the silence itself is the alarm
+        return False
+
+
+def ping(what: str = "", body: str = "", now: float | None = None) -> None:
+    """Check in (what="") or report a failure (what="fail"), in the background: never holds up a job."""
+    url = _watch["url"]
+    now = time.time() if now is None else now
+    if not url or (not what and now - _watch["last"] < PING_EVERY_S):
+        return
+    if not what:
+        _watch["last"] = now
+    threading.Thread(target=send_ping, args=(f"{url}/{what}" if what else url, body), daemon=True).start()
 
 
 def log_path(now: float | None = None) -> Path:
@@ -298,8 +343,8 @@ def do_backup(now: float) -> str:
 
 def command(job: Job, settings: dict) -> list[str]:
     run = ["bash", "scripts/run.sh"]
-    if job.name == "leads":
-        minutes = str(settings.get("ROBOT_LEAD_MINUTES") or 110)
+    if job.name in ("leads", "leads_weekend"):
+        minutes = str(settings.get("ROBOT_LEAD_MINUTES") or 140)
         return [*run, "leads", "--minutes", minutes, "--hunt-minutes", "30"]
     if job.name == "hunt":
         return [*run, "hunt", "--minutes", "45"]
@@ -331,6 +376,9 @@ def run_job(job: Job, slot: float, settings: dict, st: dict) -> bool:
         result = {0: "ok", 2: "ok, with a problem to look at (wr log)", 3: "skipped: another job was running"}.get(
             code, f"failed (exit code {code})")
     log(f"--- {job.title}: {result}")
+    if result.startswith(("failed", "ok, with a problem")):
+        ping("fail", f"WorldReach: the {job.title} at {datetime.now():%a %H:%M} ended: {result}\n"
+                     "Look on the tablet:  wr status  and  wr log")
     st["jobs"][job.name].update(result=result, finished=time.time())
     st["current"] = ""
     beat(st)
@@ -355,6 +403,7 @@ def serve() -> int:
     prune_logs()
     while not should_stop():
         settings = S.load()
+        _watch["url"] = heartbeat_url(settings)
         beat(st)
         due = pick_due(time.time(), st, settings)
         if due and run_job(due[0], due[1], settings, st):
@@ -381,7 +430,7 @@ def timetable_text(now: float | None = None) -> str:
     lines = [f"Robot: {'RUNNING' if alive else 'not running'}"
              + (f" - working on: {JOBS[st['current']].title}" if alive and st.get("current") in JOBS else ""),
              f"Times are {settings.get('ROBOT_TZ') or 'Asia/Kolkata'} time.", ""]
-    for name in ("emails", "clients", "leads", "hunt", "update", "backup"):
+    for name in ("emails", "clients", "leads", "leads_weekend", "hunt", "update", "backup"):
         job = JOBS[name]
         rec = (st.get("jobs") or {}).get(name, {})
         on = switched_on(job, settings)

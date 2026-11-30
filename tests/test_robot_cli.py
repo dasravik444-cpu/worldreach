@@ -149,9 +149,46 @@ def test_wr_pdf_takes_the_newest_edition_whatever_the_phone_named_the_file(tmp_p
 def test_wr_set_changes_one_setting_in_place(tmp_path):
     f = tmp_path / "settings.txt"
     f.write_text("SENDER_NAME=Ravik\nSENDER_PHONE=+91 1111\n#POSTAL_ADDRESS=old\nLIVE=no\n")
-    cli.set_setting(f, "SENDER_PHONE", "+91 8240970479")
+    cli.set_setting(f, "SENDER_PHONE", "+91 9000000000")
     cli.set_setting(f, "POSTAL_ADDRESS", "12 Park Street, Kolkata")
     cli.set_setting(f, "NOTIFY_EMAIL", "me@x.com")
-    assert f.read_text() == ("SENDER_NAME=Ravik\nSENDER_PHONE=+91 8240970479\nPOSTAL_ADDRESS=12 Park Street, Kolkata\n"
+    assert f.read_text() == ("SENDER_NAME=Ravik\nSENDER_PHONE=+91 9000000000\nPOSTAL_ADDRESS=12 Park Street, Kolkata\n"
                              "LIVE=no\nNOTIFY_EMAIL=me@x.com\n")
-    assert S.read_file(f)["SENDER_PHONE"] == "+91 8240970479"
+    assert S.read_file(f)["SENDER_PHONE"] == "+91 9000000000"
+
+
+def test_the_watchdog_checks_in_every_ten_minutes_and_reports_a_failed_run(monkeypatch):
+    from worldreach import robot
+
+    calls = []
+    monkeypatch.setattr(robot, "send_ping", lambda url, body="": calls.append((url, body)) or True)
+
+    class Now:                                   # run the check-in at once instead of in the background
+        def __init__(self, target, args, daemon):
+            self.target, self.args = target, args
+
+        def start(self):
+            self.target(*self.args)
+    monkeypatch.setattr(robot.threading, "Thread", Now)
+    monkeypatch.setitem(robot._watch, "last", 0.0)
+    monkeypatch.setitem(robot._watch, "url", robot.heartbeat_url({"HEARTBEAT_URL": "https://hc-ping.com/abc/"}))
+    robot.ping(now=1000.0)
+    robot.ping(now=1300.0)                       # five minutes later: no second check-in yet
+    robot.ping(now=1700.0)
+    robot.ping("fail", "the e-mail run failed", now=1710.0)
+    assert calls == [("https://hc-ping.com/abc", ""), ("https://hc-ping.com/abc", ""),
+                     ("https://hc-ping.com/abc/fail", "the e-mail run failed")]
+    assert robot.heartbeat_url({"HEARTBEAT_URL": "hc-ping.com/abc"}) == ""      # only a full https address
+    monkeypatch.setitem(robot._watch, "url", "")
+    robot.ping("fail", "x", now=5000.0)
+    assert len(calls) == 3                       # not set up: nothing is sent anywhere
+
+
+def test_the_weekend_lead_search_runs_only_on_saturdays_and_sundays():
+    weekend = robot.JOBS["leads_weekend"]
+    assert robot.due_slot(weekend, {}, ts("2026-12-04 15:05"), None) is None          # a Friday
+    assert robot.due_slot(weekend, {}, ts("2026-12-05 15:05"), None) == ts("2026-12-05 15:00")
+    assert robot.due_slot(weekend, {}, ts("2026-12-06 21:05"), None) == ts("2026-12-06 21:00")
+    assert robot.next_slot(weekend, {}, ts("2026-12-06 22:00")) is None or \
+        robot.next_slot(weekend, {}, ts("2026-12-06 22:00")) >= ts("2026-12-12 15:00")
+    assert robot.command(weekend, {})[2:4] == ["leads", "--minutes"]

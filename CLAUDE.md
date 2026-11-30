@@ -15,3 +15,6 @@ commands to type, one per line, and say what each does. They want straight answe
 - The lead finder (`leadgen/`) came from the owner's review-leads repository; keep fixes there in mind.
 - The owner's plan (10 Nov 2026): 2-3 mailboxes plus one WhatsApp number; each mailbox 50, 100, 200 on the first
   three days, then slowly to 500 a day; follow-ups on day 2 and day 5; US and Europe (English-speaking first).
+- Changed by the owner (1 Dec 2026): follow-ups the next day and the day after (3 e-mails per business); the
+  brochure PDF on every first e-mail; online ads (Google, Facebook, Instagram, WhatsApp) offered; more kinds of
+  business (home services, shops, events, schools, real estate, leisure); a watchdog e-mail when the robot stops.
