@@ -804,18 +804,20 @@ def pdf_edition(data: bytes) -> str:
 
 def cmd_pdf(_a) -> int:
     """Your own copy of the overview (with your phone and e-mail) from the Download folder: the PDF businesses get.
-    The phone saves a second download as "Aurenflow-overview (2).pdf": every such name counts, and the newest
+    Its file is "Aurenflow-brochure.pdf" (older ones: "Aurenflow-overview.pdf"). The phone saves a second download
+    as "Aurenflow-brochure (2).pdf": every such name counts, and the newest
     edition wins (then the newest file), so an old copy left in Download is never taken by mistake."""
 
     folders = [Path(p) for p in (os.environ.get("DOWNLOAD_DIR", ""), "/sdcard/Download", str(Path.home() / "Downloads"))
                if p and Path(p).is_dir()]
     found = []
-    for f in {f.resolve() for d in folders for f in d.glob("Aurenflow-overview*.pdf")}:
+    for f in {f.resolve() for d in folders for pattern in ("Aurenflow-brochure*.pdf", "Aurenflow-overview*.pdf")
+              for f in d.glob(pattern)}:
         data = f.read_bytes()
         if data.startswith(b"%PDF"):
             found.append((pdf_edition(data), f.stat().st_mtime, f, data))
     if not found:
-        print("No Aurenflow-overview....pdf in your Download folder. Save the PDF I sent you there first.")
+        print("No Aurenflow-brochure....pdf in your Download folder. Save the PDF I sent you there first.")
         return 1
     found.sort(key=lambda x: (x[0], x[1]))
     edition, _, chosen, data = found[-1]

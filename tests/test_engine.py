@@ -143,7 +143,7 @@ def test_a_plain_yes_gets_the_overview_at_once_and_the_owner_is_told(tmp_path, m
     assert summary["positive"] == 2 and summary["overviews"] == 1
     overview = [m for _, m in mb.sent if "overview is attached" in body_text(m)]
     assert [str(m["To"]) for m in overview] == ["owner1@business1.com"]
-    assert [p.get_filename() for p in overview[0].iter_attachments()] == ["Aurenflow-overview.pdf"]
+    assert [p.get_filename() for p in overview[0].iter_attachments()] == ["Aurenflow-brochure.pdf"]
     assert body_text(overview[0]).startswith("Hi Dana,")
     alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
     assert len(alert) == 1 and "2 new replies" in str(alert[0]["Subject"])

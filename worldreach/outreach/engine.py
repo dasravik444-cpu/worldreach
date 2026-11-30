@@ -977,4 +977,4 @@ def overview_pdf(o: dict) -> Path | None:
 
 def _pdf_name(o: dict) -> str:
     brand = re.sub(r"[^A-Za-z0-9]+", "-", str(o["sender"].get("business") or "")).strip("-")
-    return f"{brand}-overview.pdf" if brand else "overview.pdf"
+    return f"{brand}-brochure.pdf" if brand else "brochure.pdf"

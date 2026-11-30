@@ -136,14 +136,14 @@ def test_wr_pdf_takes_the_newest_edition_whatever_the_phone_named_the_file(tmp_p
     monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("DOWNLOAD_DIR", str(down))
     (tmp_path / "data").mkdir()
-    new = down / "Aurenflow-overview (2).pdf"
-    new.write_bytes(b"%PDF-1.4 /Title (Aurenflow overview, edition INT-2026-11d)")
+    new = down / "Aurenflow-brochure.pdf"
+    new.write_bytes(b"%PDF-1.4 /Title (Aurenflow brochure, edition INT-2026-11e)")
     old = down / "Aurenflow-overview.pdf"
     old.write_bytes(b"%PDF-1.4 /Title (Aurenflow overview, edition INT-2026-11c)")
     os.utime(new, (1_000_000, 1_000_000))            # the older file on disk, but the newer edition
     assert cli.cmd_pdf(None) == 0
     o = C.load(ROOT / "config" / "outreach.toml")
-    assert cli.pdf_edition(overview_pdf(o).read_bytes()) == "INT-2026-11d"
+    assert cli.pdf_edition(overview_pdf(o).read_bytes()) == "INT-2026-11e"
 
 
 def test_wr_set_changes_one_setting_in_place(tmp_path):

@@ -2,9 +2,37 @@
   "_comment": "The overview PDF (marketing/brochure.pdf). Change the words here, then: python marketing/build_brochure.py. Your phone and e-mail are NOT kept here (this repository is public): they are added only to your own copy, built with --phone and --email.",
   "brand": "Aurenflow",
   "tagline": "Customer growth for local businesses",
-  "edition": "INT-2026-11d",
+  "edition": "INT-2026-11e",
   "headline": "Bring old customers back. Win new ones.",
-  "subline": "We bring past customers back, keep your regulars coming, grow your Google reviews and get you seen by more people. The result: more sales.",
+  "subline": "We bring past customers back, grow your Google reviews and run the ads that bring in new ones. The result: more sales.",
+  "ads": {
+    "art": "ads",
+    "kicker": "New · We run your ads",
+    "title": "Ads that bring customers through your door.",
+    "text": "We plan, set up and run your campaigns, and show you what each one brings in.",
+    "chips": [
+      {
+        "icon": "search",
+        "label": "Google Ads"
+      },
+      {
+        "icon": "like",
+        "label": "Facebook ads"
+      },
+      {
+        "icon": "camera",
+        "label": "Instagram ads"
+      },
+      {
+        "icon": "chat",
+        "label": "WhatsApp ads"
+      },
+      {
+        "icon": "plus",
+        "label": "And more"
+      }
+    ]
+  },
   "services": [
     {
       "art": "sales",
@@ -37,10 +65,10 @@
       "text": "Polite, private and always on time."
     },
     {
-      "art": "webads",
+      "art": "website",
       "wide": true,
-      "title": "Websites and online ads, done for you.",
-      "text": "We build a fast site that turns visitors into bookings, and run your Google, Meta and other online ad campaigns if you need them."
+      "title": "Need a website? We build that too.",
+      "text": "A fast, good-looking site that turns visitors into bookings, set up and looked after for you."
     }
   ],
   "steps": [
