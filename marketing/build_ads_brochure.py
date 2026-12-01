@@ -289,6 +289,9 @@ ICONS = {
     "stethoscope": '<path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
     "wrench": '<path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7a4 4 0 0 0-2-2zM14.7 6.3 17 4"/>',
     "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    "retarget": '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4.5h-4.5"/><circle cx="12" cy="12" r="3"/>',
+    "target": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    "form": '<rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/>',
     "phone": '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 '
              '2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 '
              '0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
@@ -414,6 +417,21 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .flow b {{ color: {NAVY}; }}
 .af2-head {{ margin-top: 0.16in; }}
 .ads1 .label {{ margin: 0.19in 0 10px; }}
+.perf .label {{ margin: 0.12in 0 7px; }}
+.perf .af-hero h1 {{ font-size: 26pt; }}
+.perf .af-hero {{ padding: 15px 26px 15px; }}
+.funnel {{ padding: 0 2px; }}
+.kpis {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }}
+.kpi {{ border-left: 3px solid {GOLD}; background: {IVORY}; border-radius: 0 12px 12px 0; padding: 8px 14px 9px; }}
+.kpi .v {{ font-family: BSerif; font-weight: 600; font-size: 23pt; line-height: 1.05; color: {NAVY}; }}
+.kpi .v sup {{ font-family: BSans; font-size: 8pt; color: {GOLD}; margin-left: 2px; vertical-align: top; }}
+.kpi .t {{ font-size: 8.9pt; color: {GREY}; margin-top: 3px; line-height: 1.3; }}
+.perf .ch b {{ font-size: 11.8pt; }}
+.perf .ch p {{ font-size: 8.8pt; }}
+.incl {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px 22px; }}
+.incl div {{ display: flex; gap: 8px; align-items: flex-start; font-size: 9.4pt; color: {GREY}; line-height: 1.35; }}
+.incl svg {{ flex: none; margin-top: 1px; }}
+.incl b {{ color: {NAVY}; font-weight: 700; }}
 .af2-head h2 {{ font-family: BSerif; font-weight: 500; font-size: 25pt; line-height: 1.1; color: {NAVY}; }}
 .af2-head h2 em {{ color: {GOLD}; }}
 .af2-head p {{ font-size: 10.6pt; color: {GREY}; margin-top: 7px; max-width: 6.6in; }}
@@ -590,6 +608,59 @@ def page_one_ads(d: dict) -> str:
 </section>"""
 
 
+def funnel_svg(stages: list[dict]) -> str:
+    """The lead funnel: four stages, each narrower than the one before, with the figures we steer by underneath."""
+    w, gap, n = 720, 8, len(stages)
+    sw = (w - gap * (n - 1)) / n
+    fills = [NAVY, NAVY2, "#2F5487", GOLD]
+    parts = []
+    for i, st in enumerate(stages):
+        x = i * (sw + gap)
+        h0, h1 = 96 - i * 15, 96 - (i + 1) * 15
+        y0, y1 = (96 - h0) / 2, (96 - h1) / 2
+        tip = 14 if i < n - 1 else 0
+        pts = f"{x},{y0} {x + sw - tip},{y1} {x + sw},{48} {x + sw - tip},{96 - y1} {x},{96 - y0}"
+        parts.append(f'<polygon points="{pts}" fill="{fills[i % len(fills)]}"/>')
+        cx = x + (sw - tip) / 2
+        parts.append(f'<text x="{cx}" y="44" text-anchor="middle" font-family="BSans" font-weight="800" '
+                     f'font-size="15" fill="#fff" letter-spacing="1.5">{esc(st["name"]).upper()}</text>')
+        parts.append(f'<text x="{cx}" y="62" text-anchor="middle" font-family="BSans" font-weight="500" '
+                     f'font-size="10.5" fill="#E8EDF5">{esc(st["what"])}</text>')
+        parts.append(f'<text x="{cx}" y="113" text-anchor="middle" font-family="BSans" font-weight="700" '
+                     f'font-size="10.5" fill="{NAVY}">{esc(st["kpi"])}</text>')
+    return (f'<svg viewBox="0 0 {w} 118" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;'
+            f'display:block">{"".join(parts)}</svg>')
+
+
+def page_one_perf(d: dict) -> str:
+    """Performance page one (the owner, 1 Dec 2026): lead generation in the terms marketing teams use - the funnel,
+    sourced industry benchmarks, the campaign types, what is included - and the ad budget."""
+    a = d["perf_page"]
+    pr = a["price"]
+    kpis = "".join(f'<div class="kpi"><div class="v">{esc(k["value"])}<sup>{esc(k.get("src", ""))}</sup></div>'
+                   f'<div class="t">{esc(k["text"])}</div></div>' for k in a["benchmarks"])
+    camps = "".join(f'<div class="ch"><span class="i">{icon(c["icon"], 19, "#fff", 1.9)}</span><b>{esc(c["name"])}</b>'
+                    f'<p>{esc(c["text"])}</p></div>' for c in a["campaigns"])
+    inc = "".join(f'<div>{icon("check", 17, GOLD, 2.6)}<span><b>{esc(x["title"])}</b> {esc(x["text"])}</span></div>'
+                  for x in a["included"])
+    return f"""<section class="page ads1 perf">{top(d)}
+<div class="af-hero"><div><div class="eyebrow">{esc(a["eyebrow"])}</div>
+<h1>{headline(a["headline"])}</h1><p class="sub">{esc(a["subline"])}</p></div>
+<div class="price"><div class="from">{esc(pr["from"])}</div><div class="amt">{esc(pr["amount"])}<small>{esc(pr["per"])}</small></div>
+<div class="note">{esc(pr["note"])}</div></div></div>
+<div class="label">{esc(a["funnel_label"])}</div>
+<div class="funnel">{funnel_svg(a["funnel"])}</div>
+<div class="label">{esc(a["benchmarks_label"])}</div>
+<div class="kpis">{kpis}</div>
+<div class="label">{esc(a["campaigns_label"])}</div>
+<div class="chan">{camps}</div>
+<div class="anyp"><span class="i">{icon("plus", 15, "#fff", 2.2)}</span>{esc(a["any_platform"])}</div>
+<div class="label">{esc(a["included_label"])}</div>
+<div class="incl">{inc}</div>
+<div class="foot" style="margin-top:auto;padding-top:10px"><span class="s">{esc(a["sources"])}</span><span>1 / 2</span></div>
+</section>"""
+
+
 def page_two_auto(d: dict) -> str:
     """Ads-first page two: the automation that turns the people the ads bring into kept appointments, then the
     contact."""
@@ -616,7 +687,12 @@ def page_two_auto(d: dict) -> str:
 
 def build_html(d: dict) -> str:
     title = f"{d['brand']} brochure, edition {d.get('edition', '')}"
-    pages = page_one_ads(d) + page_two_auto(d) if d.get("layout") == "ads-first" else page_one(d) + page_two(d)
+    if d.get("layout") == "perf-first":
+        pages = page_one_perf(d) + page_two_auto(d)
+    elif d.get("layout") == "ads-first":
+        pages = page_one_ads(d) + page_two_auto(d)
+    else:
+        pages = page_one(d) + page_two(d)
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{esc(title)}</title>'
             f"<style>{fonts_css()}\n{CSS}</style></head><body>{pages}</body></html>")
 

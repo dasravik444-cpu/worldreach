@@ -2,8 +2,8 @@
  "_comment": "The ads-first brochure (marketing/brochure-ads.pdf), from 1 Dec 2026 the PDF on every first e-mail. Page 1: the ad campaigns (ads_page); page 2: what we set up besides (auto_page), who it is for, the contact. $100 a month is the AD BUDGET paid straight to Google or Meta; our own fee is quoted separately (the owner, 1 Dec 2026). Your phone and e-mails are NOT kept here (this repository is public): they go only into your own copy, built with --phone and --email. Change the words here, then: python marketing/build_ads_brochure.py",
  "brand": "Aurenflow",
  "tagline": "Customer growth for local businesses",
- "edition": "INT-2026-12a",
- "layout": "ads-first",
+ "edition": "INT-2026-12b",
+ "layout": "perf-first",
  "headline": "Every call answered. Every customer back.",
  "subline": "",
  "services": [],
@@ -175,5 +175,109 @@
  ],
  "cta_title": "Let's grow your business.",
  "cta_text": "A 5-minute call: we show you your ad plan and the first messages we'd send. No obligation.",
- "contact_fallback": "Simply reply to our e-mail"
+ "contact_fallback": "Simply reply to our e-mail",
+ "perf_page": {
+  "eyebrow": "Performance advertising · Lead generation",
+  "headline": "Ad campaigns built to deliver leads.",
+  "subline": "Full-funnel campaigns on Google, Meta and WhatsApp, optimised for one outcome: a steady flow of qualified leads at the lowest cost per lead.",
+  "price": {
+   "from": "Ads from just",
+   "amount": "$100",
+   "per": "a month",
+   "note": "About $5 on each day you are open. Paid straight to Google or Meta; pause any time."
+  },
+  "funnel_label": "The lead-generation funnel we build and manage",
+  "funnel": [
+   {
+    "name": "Reach",
+    "what": "your ideal customers nearby",
+    "kpi": "Impressions · CPM"
+   },
+   {
+    "name": "Clicks",
+    "what": "high-intent traffic",
+    "kpi": "CTR · Cost per click"
+   },
+   {
+    "name": "Leads",
+    "what": "calls, forms, WhatsApp",
+    "kpi": "Conversion rate · CPL"
+   },
+   {
+    "name": "Customers",
+    "what": "booked and followed up",
+    "kpi": "Booking rate · ROAS"
+   }
+  ],
+  "benchmarks_label": "What lead campaigns achieve: industry benchmarks",
+  "benchmarks": [
+   {
+    "value": "8.18%",
+    "src": "1",
+    "text": "average conversion rate of Google search ads (clicks that become leads)"
+   },
+   {
+    "value": "8.54%",
+    "src": "2",
+    "text": "average conversion rate of Facebook lead campaigns"
+   },
+   {
+    "value": "3 bn+",
+    "src": "3",
+    "text": "people on WhatsApp every month, one tap from your ad"
+   }
+  ],
+  "campaigns_label": "Campaign types we run",
+  "campaigns": [
+   {
+    "icon": "search",
+    "name": "Google Search & Maps",
+    "text": "Shown the moment people nearby search for your service."
+   },
+   {
+    "icon": "form",
+    "name": "Meta lead ads",
+    "text": "Instant forms on Facebook & Instagram, sent in one tap."
+   },
+   {
+    "icon": "chat",
+    "name": "WhatsApp ads",
+    "text": "One tap opens a chat with you: the fastest path to a booking."
+   },
+   {
+    "icon": "retarget",
+    "name": "Retargeting",
+    "text": "Brings back people who clicked or messaged but did not book."
+   }
+  ],
+  "any_platform": "Also YouTube, Microsoft Ads, TikTok or any other platform you want.",
+  "included_label": "What every campaign includes",
+  "included": [
+   {
+    "title": "Audience & geo-targeting:",
+    "text": "radius, demographics, interests and lookalike audiences."
+   },
+   {
+    "title": "Conversion tracking:",
+    "text": "every call, form and WhatsApp chat counted as a lead."
+   },
+   {
+    "title": "A/B-tested creatives:",
+    "text": "ad copy, images and offers tested to lift click-through."
+   },
+   {
+    "title": "Landing page & lead form",
+    "text": "built to convert visitors into enquiries."
+   },
+   {
+    "title": "Weekly optimisation:",
+    "text": "bids, budgets, keywords and audiences tuned to cut cost per lead."
+   },
+   {
+    "title": "Monthly performance report:",
+    "text": "spend, leads, cost per lead and bookings."
+   }
+  ],
+  "sources": "$100 a month is your ad budget (about $5 a day on 20 open days), paid straight to Google or Meta; our service is quoted separately. Benchmarks are industry averages, not a promise of results. Sources: 1. WordStream Google Ads benchmarks 2026. 2. WordStream Facebook Ads benchmarks 2026. 3. Meta, 2025."
+ }
 }
