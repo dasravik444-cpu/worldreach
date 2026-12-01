@@ -460,3 +460,17 @@ def test_at_most_two_emails_per_business_the_first_and_one_follow_up(tmp_path):
     assert per_day == {"2026-12-04": 3, "2026-12-07": 3, "2026-12-08": 0, "2026-12-09": 0}
     follow = [body_text(m) for _, m in mb.sent[3:]]
     assert all("short follow-up" in t and "last note" in t for t in follow)
+
+
+def test_a_business_that_had_its_follow_up_under_the_old_plan_gets_no_more(tmp_path):
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(2)
+    old = outreach_config(email={"follow_up_days": [1, 2]})
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-01", leads=leads, o=old)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-02", leads=leads, o=old)     # follow-up 1 sent
+    before = len(mb.sent)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-03", leads=leads,
+            o=outreach_config(email={"follow_up_days": [1]}))
+    assert len(mb.sent) == before                       # 2 e-mails each, then nothing

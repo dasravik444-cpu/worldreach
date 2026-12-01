@@ -580,7 +580,11 @@ class Engine:
         fu = self.o["email"]["follow_up_days"]
         for t in self.store.q("SELECT email, step, first_sent, last_sent, next_due FROM threads "
                               "WHERE stage='active' AND next_due IS NOT NULL"):
-            if not t["first_sent"] or t["step"] - 1 >= len(fu):
+            if t["step"] - 1 >= len(fu):         # it already had every follow-up the current schedule allows
+                self.store.conn.execute("UPDATE threads SET stage='completed', next_due=NULL, updated_at=? "
+                                        "WHERE email=?", (now, t["email"]))
+                continue
+            if not t["first_sent"]:
                 continue
             want = max(t["first_sent"] + fu[t["step"] - 1] * 86400,
                        (t["last_sent"] or t["first_sent"]) + MIN_FOLLOW_UP_GAP_H * 3600)
