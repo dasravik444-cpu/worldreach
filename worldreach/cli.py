@@ -838,18 +838,39 @@ def set_setting(path: Path, key: str, value: str) -> None:
         pass
 
 
+MAILBOX_KEY = re.compile(r"MAILBOX_[1-6](_ADDRESS|_PASSWORD|_NAME)?")
+
+
 def cmd_set(a) -> int:
-    """wr set SENDER_PHONE "+91 ..."  - one setting without opening the editor."""
+    """wr set SENDER_PHONE "+91 ..."  - one setting without opening the editor. A mailbox too:
+    wr set MAILBOX_3 gmail ,  wr set MAILBOX_3_ADDRESS you@gmail.com ,  wr set MAILBOX_3_PASSWORD  (then the app
+    password is typed at a hidden prompt: never shown, never kept in the Termux history)."""
     key = a.key.strip().upper()
-    if key not in SETTABLE:
-        print(f"{key} can't be set this way. These can: {', '.join(SETTABLE)}. For mailboxes and passwords use  wr settings .")
+    if key not in SETTABLE and not MAILBOX_KEY.fullmatch(key):
+        print(f"{key} can't be set this way. These can: {', '.join(SETTABLE)}, MAILBOX_n, MAILBOX_n_ADDRESS, "
+              "MAILBOX_n_PASSWORD (n = 1 to 6). For anything else use  wr settings .")
         return 2
+    secret = key.endswith("_PASSWORD")
     value = " ".join(a.value).strip()
+    if secret and not value:
+        import getpass
+
+        value = getpass.getpass("Type the 16-letter app password (it stays hidden), then press Enter: ").strip()
+    if not value and not secret:
+        print(f"Give a value:  wr set {key} ...")
+        return 2
+    if key.endswith("_ADDRESS"):
+        value = value.lower()
+    elif MAILBOX_KEY.fullmatch(key) and not secret and not key.endswith("_NAME"):
+        value = value.lower()
+        if value not in S.KINDS:
+            print(f"{key} must be one of: {', '.join(S.KINDS)}")
+            return 2
     path = ROOT / "settings.txt"
     if not path.exists() and (ROOT / "settings-example.txt").exists():
         path.write_text((ROOT / "settings-example.txt").read_text(encoding="utf-8"), encoding="utf-8")
     set_setting(path, key, value)
-    print(f"Saved: {key}={value}")
+    print(f"Saved: {key}=" + (f"(hidden, {len(value.replace(' ', ''))} letters)" if secret else value))
     if key in ("SENDER_PHONE", "SENDER_NAME", "SENDER_BUSINESS", "POSTAL_ADDRESS"):
         from .outreach import templates as T
         from .outreach.leads import Lead
@@ -964,7 +985,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("pdf", help="use your own copy of the overview PDF (from the Download folder)")
     st = sub.add_parser("set", help='one setting, e.g.  wr set SENDER_PHONE "+91 ..."')
     st.add_argument("key")
-    st.add_argument("value", nargs="+")
+    st.add_argument("value", nargs="*")
     br = sub.add_parser("brochure", help="build the overview PDF again")
     br.add_argument("rest", nargs=argparse.REMAINDER)
     rb = sub.add_parser("robot", help="the robot's timetable: serve | status | log | run JOB")

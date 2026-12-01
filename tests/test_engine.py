@@ -474,3 +474,31 @@ def test_a_business_that_had_its_follow_up_under_the_old_plan_gets_no_more(tmp_p
     run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-03", leads=leads,
             o=outreach_config(email={"follow_up_days": [1]}))
     assert len(mb.sent) == before                       # 2 e-mails each, then nothing
+
+
+def test_three_gmails_each_write_to_their_own_businesses_with_the_pdf(tmp_path, monkeypatch):
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    pdf = tmp_path / "brochure.pdf"
+    pdf.write_bytes(b"%PDF-1.4 brochure")
+    o = outreach_config(email={"attachment": "brochure", "follow_up_days": [1]},
+                        auto_reply={"enabled": True, "attachment": str(pdf)})
+    clock = Clock()
+    boxes_ = [FakeMailbox(f"sender{i}@gmail.com", clock=clock) for i in (1, 2, 3)]
+    mailers = {m.address: m for m in boxes_}
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(500)
+    run_day(store, clock, [box(1), box(2), box(3)], mailers, "2026-12-01", leads=leads, o=o)
+    firsts = [set(m.to()) for m in boxes_]
+    assert [len(m.sent) for m in boxes_] == [50, 50, 50]              # each its own day-1 warm-up limit
+    assert all(len(t) == 50 for t in firsts)                        # 50 different businesses each
+    assert not (firsts[0] & firsts[1] or firsts[0] & firsts[2] or firsts[1] & firsts[2])   # nobody twice
+    assert all(list(msg.iter_attachments()) for m in boxes_ for _, msg in m.sent)          # every one with the PDF
+    for day in ("2026-12-02", "2026-12-03"):         # a follow-up due after office hours goes the next morning
+        run_day(store, clock, [box(1), box(2), box(3)], mailers, day, leads=leads, o=o)
+    for m, first in zip(boxes_, firsts):
+        follow = [str(msg["To"]) for _, msg in m.sent if str(msg["Subject"]).startswith("Re: ")]
+        own = {str(msg["To"]) for _, msg in m.sent if not str(msg["Subject"]).startswith("Re: ")}
+        assert first <= set(follow) <= own                          # each follows up only its own businesses
+        assert len(follow) == len(set(follow))                      # and each of them once
+    every = [str(msg["To"]) for m in boxes_ for _, msg in m.sent if not str(msg["Subject"]).startswith("Re: ")]
+    assert len(every) == len(set(every))                            # new businesses on days 2 and 3: still nobody twice

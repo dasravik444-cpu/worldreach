@@ -211,3 +211,22 @@ def test_wr_pdf_takes_the_ads_brochure_over_the_older_ones(tmp_path, monkeypatch
     assert cli.cmd_pdf(None) == 0
     o = C.load(ROOT / "config" / "outreach.toml")
     assert cli.pdf_edition(overview_pdf(o).read_bytes()) == "INT-2026-12a"
+
+
+def test_wr_set_adds_a_mailbox_and_asks_for_the_password_hidden(tmp_path, monkeypatch, capsys):
+    import argparse
+    import getpass
+
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    (tmp_path / "settings.txt").write_text("MAILBOX_3=gmail\nMAILBOX_3_ADDRESS=\nMAILBOX_3_PASSWORD=\n")
+    monkeypatch.setattr(getpass, "getpass", lambda prompt="": "abcd efgh ijkl mnop")
+    assert cli.cmd_set(argparse.Namespace(key="mailbox_3_address", value=["New.Box@Gmail.com"])) == 0
+    assert cli.cmd_set(argparse.Namespace(key="MAILBOX_3_PASSWORD", value=[])) == 0
+    out = capsys.readouterr().out
+    assert "abcd" not in out and "hidden, 16 letters" in out
+    saved = S.read_file(tmp_path / "settings.txt")
+    assert saved["MAILBOX_3_ADDRESS"] == "new.box@gmail.com" and saved["MAILBOX_3_PASSWORD"] == "abcd efgh ijkl mnop"
+    box3 = [b for b in S.mailboxes(saved) if b.index == 3][0]
+    assert box3.password == "abcdefghijklmnop" and not box3.problem()
+    assert cli.cmd_set(argparse.Namespace(key="MAILBOX_3", value=["yahoo"])) == 2
+    assert cli.cmd_set(argparse.Namespace(key="MAILBOX_9_ADDRESS", value=["x@gmail.com"])) == 2
