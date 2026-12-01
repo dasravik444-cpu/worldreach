@@ -101,14 +101,15 @@ def test_follow_ups_come_from_the_same_mailbox_in_the_same_conversation_and_a_re
     boxes, mailers = [box(1), box(2)], {a.address: a, b.address: b}
     store = Store(str(tmp_path / "o.sqlite"))
     leads = make_leads(6)
-    run_day(store, clock, boxes, mailers, "2026-11-10", leads=leads)
+    o = outreach_config(email={"follow_up_days": [2, 5]})
+    run_day(store, clock, boxes, mailers, "2026-11-10", leads=leads, o=o)
     first = {str(m["To"]): (mb.address, m) for mb in (a, b) for _, m in mb.sent}
     assert len(first) == 6
     # one business answers before the follow-up
     replier = "owner1@ausbiz1.com"
     owner_box = a if first[replier][0] == a.address else b
     owner_box.inbox.append(InboxEvent("reply", replier, "other", "Who is this?"))
-    run_day(store, clock, boxes, mailers, "2026-11-12", leads=leads)              # two days later: follow-up 1
+    run_day(store, clock, boxes, mailers, "2026-11-12", leads=leads, o=o)         # two days later: follow-up 1
     for mb in (a, b):
         for _, m in mb.sent:
             if str(m["Subject"]).startswith("Re: ") and str(m["To"]) != "owner@example.org":
@@ -117,7 +118,7 @@ def test_follow_ups_come_from_the_same_mailbox_in_the_same_conversation_and_a_re
                 assert str(m["Subject"]) == "Re: " + str(orig["Subject"])
     followed = [str(m["To"]) for mb in (a, b) for _, m in mb.sent if "short follow-up" in body_text(m)]
     assert sorted(followed) == sorted(set(first) - {replier})
-    run_day(store, clock, boxes, mailers, "2026-11-16", leads=leads)              # day 5 fell on a Sunday: Monday
+    run_day(store, clock, boxes, mailers, "2026-11-16", leads=leads, o=o)         # day 5 fell on a Sunday: Monday
     last = [str(m["To"]) for mb in (a, b) for _, m in mb.sent if "Last note from me" in body_text(m)]
     assert sorted(last) == sorted(set(first) - {replier})
     run_day(store, clock, boxes, mailers, "2026-11-23", leads=leads)
@@ -413,3 +414,49 @@ def test_conversations_from_the_old_schedule_move_to_the_new_one(tmp_path):
     run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-02", leads=leads,
             o=outreach_config(email={"follow_up_days": [1, 2]}))
     assert len(mb.sent) - before == 2                                       # day 1 now, not day 2
+
+
+def test_the_daily_summary_counts_the_last_24_hours(tmp_path):
+    from worldreach.outreach.summary import summary_email
+
+    o = outreach_config(email={"follow_up_days": [1, 2]})
+    clock = Clock()
+    a, b = FakeMailbox("sender1@gmail.com", clock=clock), FakeMailbox("sender2@gmail.com", clock=clock)
+    boxes, mailers = [box(1), box(2)], {a.address: a, b.address: b}
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(6)
+    run_day(store, clock, boxes, mailers, "2026-12-01", leads=leads, o=o)       # Tuesday: 6 first e-mails
+    first = [str(m["To"]) for mb in (a, b) for _, m in mb.sent]
+    for mb in (a, b):
+        for _, m in mb.sent:
+            if str(m["To"]) == first[0]:
+                mb.inbox.append(InboxEvent("reply", first[0], "positive", "Yes, tell me more."))
+            if str(m["To"]) == first[1]:
+                mb.inbox.append(InboxEvent("reply", first[1], "negative", "No thanks."))
+            if str(m["To"]) == first[2]:
+                mb.inbox.append(InboxEvent("bounce", first[2]))
+    run_day(store, clock, boxes, mailers, "2026-12-02", leads=leads, o=o)       # Wednesday: follow-ups to the other 3
+    clock.set("2026-12-03 08:00", "Asia/Kolkata")
+    subject, body = summary_email(store, o, boxes, clock.now(), tz="Asia/Kolkata", live=True)
+    assert subject == "WorldReach daily: 3 sent, 2 replies, 1 interested"
+    assert "E-mails sent:        3  (first e-mails 0, follow-ups 3)" in body
+    assert "Bounced:             1" in body and "Positive replies:    1" in body and "Not interested:      1" in body
+    assert "Answer these today" in body and "Yes, tell me more." in body
+    assert "sender1@gmail.com" in body and "sender2@gmail.com" in body
+    assert "Since the start: 6 businesses written to" in body
+
+
+def test_at_most_two_emails_per_business_the_first_and_one_follow_up(tmp_path):
+    o = outreach_config(email={"follow_up_days": [1], "attachment": ""})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(3)
+    per_day = {}
+    for day in ("2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09"):     # Friday, Monday, Tuesday, Wednesday
+        before = len(mb.sent)
+        run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
+        per_day[day] = len(mb.sent) - before
+    assert per_day == {"2026-12-04": 3, "2026-12-07": 3, "2026-12-08": 0, "2026-12-09": 0}
+    follow = [body_text(m) for _, m in mb.sent[3:]]
+    assert all("short follow-up" in t and "last note" in t for t in follow)

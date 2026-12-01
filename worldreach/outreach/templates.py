@@ -243,9 +243,9 @@ EN = {
     "follow_ups": [
         """{greeting}
 
-A short follow-up on my note about {topic}. In plain numbers: {math}. We write the messages, you approve every word before anything goes out, and you see each answer.
+A short follow-up on my note about {topic}. In plain numbers: {math}. We write the messages and you approve every word before anything goes out.
 
-{cta2}
+{cta2} If not, no problem: this is my last note.
 
 {sender_first}
 {footer}""",
@@ -267,9 +267,9 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
     "follow_ups_attached": [
         """{greeting}
 
-A short follow-up on my note about {topic}. In plain numbers: {math}. You approve every message first. We also run Google, Facebook, Instagram and WhatsApp ads.
+A short follow-up on my note about {topic}. In plain numbers: {math}. We also run Google, Facebook, Instagram and WhatsApp ads.
 
-{cta2}
+{cta2} If not, this is my last note.
 
 {sender_first}
 {footer}""",

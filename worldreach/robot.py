@@ -8,6 +8,7 @@
     hunt     once a day: more e-mail hunting in cities searched before
     update   once a day: the newest version from GitHub (kept only if it starts cleanly)
     backup   once a day: a copy of the outreach memory (last 7 days kept)
+    summary  every morning at 8:00: the last 24 hours by e-mail to NOTIFY_EMAIL (sent, delivered, replies)
 
 Times are in the owner's own time zone (ROBOT_TZ in settings.txt, India by default). The lead search is placed in
 the hours when no market is in its office hours (the US closes at about 6:00 India time, the UK opens at about
@@ -55,6 +56,7 @@ class Job:
 JOBS = {
     "update": Job("update", "newest version", ("07:30",), 20, "ROBOT_AUTO_UPDATE"),
     "backup": Job("backup", "backup of the memory", ("07:45",), 10, "ROBOT_BACKUP", 20.0),
+    "summary": Job("summary", "daily summary e-mail", ("08:00",), 10, "ROBOT_SUMMARY", 8.0),
     "leads": Job("leads", "lead search", ("08:00",), 200, "ROBOT_LEADS"),
     # Saturdays and Sundays no e-mails go out anywhere: the tablet searches for businesses instead.
     "leads_weekend": Job("leads_weekend", "weekend lead search", ("15:00", "21:00"), 200, "ROBOT_LEADS", 2.0,
@@ -63,7 +65,7 @@ JOBS = {
     "emails": Job("emails", "e-mail run", ("hourly:35",), 58, "ROBOT_EMAILS", 0.75),
     "clients": Job("clients", "clients' follow-ups", ("hourly:20",), 14, "ROBOT_CLIENTS", 0.5),
 }
-PRIORITY = ["emails", "clients", "update", "backup", "leads", "leads_weekend", "hunt"]
+PRIORITY = ["emails", "clients", "update", "backup", "summary", "leads", "leads_weekend", "hunt"]
 
 
 def data() -> Path:
@@ -350,6 +352,8 @@ def command(job: Job, settings: dict) -> list[str]:
         return [*run, "hunt", "--minutes", "45"]
     if job.name == "clients":
         return [*run, "client", "run", "--all"]
+    if job.name == "summary":
+        return [*run, "summary", "--send"]
     return [*run, "emails"]
 
 
@@ -430,7 +434,7 @@ def timetable_text(now: float | None = None) -> str:
     lines = [f"Robot: {'RUNNING' if alive else 'not running'}"
              + (f" - working on: {JOBS[st['current']].title}" if alive and st.get("current") in JOBS else ""),
              f"Times are {settings.get('ROBOT_TZ') or 'Asia/Kolkata'} time.", ""]
-    for name in ("emails", "clients", "leads", "leads_weekend", "hunt", "update", "backup"):
+    for name in ("emails", "clients", "summary", "leads", "leads_weekend", "hunt", "update", "backup"):
         job = JOBS[name]
         rec = (st.get("jobs") or {}).get(name, {})
         on = switched_on(job, settings)

@@ -1,0 +1,108 @@
+"""The owner's daily e-mail: what the last 24 hours brought (the robot sends it every morning,  wr summary  shows it).
+
+"Delivered" means: sent and not bounced. Whether an e-mail landed in the inbox or in spam cannot be known without a
+tracking pixel, and a tracking pixel itself sends cold e-mail to spam.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+
+from leadgen.util import get_tz
+
+from . import ramp
+
+KINDS = ("positive", "other", "negative")
+
+
+def summary_data(store, start: float, end: float) -> dict:
+    """Counts of one time window, from the outreach memory (data/outreach.sqlite)."""
+    d = {"first": 0, "followup": 0, "bounced": 0, "positive": 0, "other": 0, "negative": 0, "per_box": {},
+         "hot": []}
+    for r in store.q("SELECT mailbox, step, status FROM sends WHERE sent_at >= ? AND sent_at < ?", (start, end)):
+        box = d["per_box"].setdefault((r["mailbox"] or "").lower(), {"sent": 0, "bounced": 0})
+        if r["status"] in ("sent", "invalid") and r["step"] >= 1:
+            d["first" if r["step"] == 1 else "followup"] += 1
+            box["sent"] += 1
+        if r["status"] in ("invalid", "bounced"):
+            d["bounced"] += 1
+            box["bounced"] += 1
+    names = {r["email"]: r for r in store.q("SELECT email, business, lead_id FROM threads")}
+    for r in store.q("SELECT email, kind, snippet, received_at FROM replies WHERE received_at >= ? AND received_at < ? "
+                     "ORDER BY received_at", (start, end)):
+        if r["kind"] not in KINDS:
+            continue                        # out-of-office answers are no replies
+        d[r["kind"]] += 1
+        if r["kind"] in ("positive", "other"):
+            t = names.get(r["email"])
+            d["hot"].append({"kind": r["kind"], "email": r["email"], "business": t["business"] if t else "",
+                             "text": " ".join(str(r["snippet"] or "").split())[:220]})
+    d["sent"] = d["first"] + d["followup"]
+    d["delivered"] = max(0, d["sent"] - d["bounced"])
+    d["replies"] = d["positive"] + d["other"] + d["negative"]
+    return d
+
+
+def totals(store) -> dict:
+    t = {"businesses": 0, "emails": 0, "replies": 0, "positive": 0}
+    t["businesses"] = store.q("SELECT COUNT(*) AS n FROM threads WHERE step >= 1")[0]["n"]
+    t["emails"] = store.q("SELECT COUNT(*) AS n FROM sends WHERE status IN ('sent','invalid')")[0]["n"]
+    for r in store.q("SELECT kind, COUNT(DISTINCT email) AS n FROM replies GROUP BY kind"):
+        if r["kind"] in KINDS:
+            t["replies"] += r["n"]
+            if r["kind"] == "positive":
+                t["positive"] = r["n"]
+    return t
+
+
+def pct(part: int, whole: int) -> str:
+    return f" ({100 * part / whole:.0f}%)" if whole else ""
+
+
+def summary_email(store, o: dict, boxes: list, now: float, *, tz: str, live: bool, leads: list | None = None,
+                  robot_lines: list[str] | None = None) -> tuple[str, str]:
+    """(subject, body) of the daily summary for the 24 hours before `now`."""
+    zone = get_tz(tz)
+    start = now - 86400
+    d = summary_data(store, start, now)
+    t = totals(store)
+    when = (f"{datetime.fromtimestamp(start, zone):%a %d %b %H:%M} to {datetime.fromtimestamp(now, zone):%a %d %b %H:%M}"
+            f" ({tz} time)")
+    lines = [f"WorldReach - the last 24 hours, {when}", ""]
+    if not live:
+        lines += ["NOTE: sending is OFF (dry-run). Nothing goes out until you type  wr set LIVE yes", ""]
+    lines += [f"E-mails sent:        {d['sent']}  (first e-mails {d['first']}, follow-ups {d['followup']})",
+              f"Delivered:           {d['delivered']}{pct(d['delivered'], d['sent'])}  (sent and not bounced)",
+              f"Bounced:             {d['bounced']}{pct(d['bounced'], d['sent'])}",
+              f"Replies:             {d['replies']}",
+              f"Positive replies:    {d['positive']}  (interested)",
+              f"Other replies:       {d['other']}  (questions - read and answer)",
+              f"Not interested:      {d['negative']}  (removed, nothing to do)", ""]
+    if d["hot"]:
+        lines.append("Answer these today, from the mailbox they wrote to:")
+        for h in d["hot"]:
+            label = "INTERESTED" if h["kind"] == "positive" else "question"
+            lines.append(f"- {h['business'] or h['email']} ({h['email']}) - {label}: {h['text']}")
+        lines.append("")
+    day = datetime.fromtimestamp(now, get_tz(o["email"]["day_tz"])).date().isoformat()
+    lines.append(f"Mailboxes ({len(boxes)}):")
+    for box in boxes:
+        info = ramp.describe(store, o, box, day, now)
+        mine = d["per_box"].get(box.key, {"sent": 0, "bounced": 0})
+        steps = info["steps"]
+        top = steps[min(info["step"] - 1, len(steps) - 1)] if steps else 0
+        state = (f"PAUSED until {datetime.fromtimestamp(info['paused_until'], zone):%a %H:%M} - {info['pause_reason']}"
+                 if info["paused_until"] else "sending normally")
+        lines.append(f"- {box.address}: {mine['sent']} sent, {mine['bounced']} bounced; warm-up day {info['step']} "
+                     f"(up to {top} a day); {state}")
+    lines += ["", f"Since the start: {t['businesses']} businesses written to, {t['emails']} e-mails, "
+                  f"{t['replies']} replied{pct(t['replies'], t['businesses'])}, {t['positive']} interested."]
+    if leads:
+        found = sum(e for *_, e, _p in leads)
+        lines.append(f"Businesses found with an e-mail address: {found:,} in {len(leads)} "
+                     f"{'city' if len(leads) == 1 else 'cities'}.")
+    if robot_lines:
+        lines += ["", "Robot:"] + [f"- {x}" for x in robot_lines]
+    lines += ["", "On the tablet:  wr report  lists every reply,  wr status  shows the robot."]
+    subject = (f"WorldReach daily: {d['sent']} sent, {d['replies']} "
+               f"{'reply' if d['replies'] == 1 else 'replies'}, {d['positive']} interested")
+    return subject, "\n".join(lines)

@@ -530,6 +530,58 @@ def status_text(now: float | None = None) -> str:
     return "\n".join(lines)
 
 
+def robot_lines(settings: dict) -> list[str]:
+    """The robot's own state for the daily summary: running or not, and how its last jobs ended."""
+    from . import robot
+
+    st = robot.load_status()
+    alive = int(st.get("heartbeat") or 0) > time.time() - 600
+    out = ["running" if alive else "NOT running (wr on starts it)"]
+    for name in ("emails", "leads", "hunt"):
+        rec = (st.get("jobs") or {}).get(name) or {}
+        if rec.get("started"):
+            out.append(f"last {robot.JOBS[name].title}: {robot.fmt(rec.get('started'), settings)} - "
+                       f"{str(rec.get('result') or '-')[:90]}")
+    return out
+
+
+def cmd_summary(a) -> int:
+    """The last 24 hours: printed, and with --send e-mailed to NOTIFY_EMAIL (the robot does that every morning)."""
+    from .mail import open_mailbox
+    from .mail.base import build_message
+    from .outreach.summary import summary_email
+
+    settings, o, _ = load_all(need_markets=False)
+    boxes = [b for b in S.mailboxes(settings) if not b.same_as and not b.problem()]
+    store = open_store()
+    try:
+        now = time.time()
+        subject, body = summary_email(store, o, boxes, now, tz=str(settings.get("ROBOT_TZ") or "Asia/Kolkata"),
+                                      live=o["mode"] == "live", leads=lead_counts(o["markets"]),
+                                      robot_lines=robot_lines(settings))
+        paused = {b.key for b in boxes if float(store.box(b.key).get("paused_until") or 0) > now}
+    finally:
+        store.close()
+    print(f"Subject: {subject}\n\n{body}")
+    if not a.send:
+        return 0
+    to = str(o["sender"].get("notify_email") or "").strip()
+    if not to and boxes:
+        to = boxes[0].address
+    for box in sorted(boxes, key=lambda b: b.key in paused):      # a paused mailbox only if no other is left
+        mailbox = open_mailbox(box)
+        try:
+            res = mailbox.send(build_message(sender_name="WorldReach", sender_addr=box.address, to=to,
+                                             subject=subject, body=body, unsubscribe=False))
+        finally:
+            mailbox.close()
+        if res.ok:
+            print(f"\nSent to {to} from {box.address}.")
+            return 0
+    print(f"\nThe summary could not be e-mailed to {to or '(no NOTIFY_EMAIL)'} - check  wr check .")
+    return 1
+
+
 def cmd_status(_a) -> int:
     print(status_text())
     return 0
@@ -876,6 +928,8 @@ def build_parser() -> argparse.ArgumentParser:
     hu = sub.add_parser("hunt", help="more e-mail hunting in cities searched before")
     hu.add_argument("--minutes", type=float, default=45.0)
     sub.add_parser("status", help="mailboxes, leads, e-mails and replies")
+    sm = sub.add_parser("summary", help="the last 24 hours: sent, delivered, replies, interested")
+    sm.add_argument("--send", action="store_true", help="also e-mail it to NOTIFY_EMAIL")
     rp = sub.add_parser("report", help="e-mails per day, bounces, replies")
     rp.add_argument("--days", type=int, default=14)
     rp.add_argument("--limit", type=int, default=30, help="how many replies of each kind to list")
@@ -923,7 +977,7 @@ def main(argv=None) -> int:
 
         return robot.main(a.rest)
     run = {"check": cmd_check, "preview": cmd_preview, "emails": cmd_emails, "test": cmd_test, "leads": cmd_leads,
-           "hunt": cmd_hunt, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
+           "hunt": cmd_hunt, "status": cmd_status, "report": cmd_report, "summary": cmd_summary, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp,
            "brochure": cmd_brochure, "pdf": cmd_pdf, "set": cmd_set,
            "client": cmd_client}[a.cmd]
