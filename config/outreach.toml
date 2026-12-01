@@ -40,4 +40,4 @@ smtp = 480
 
 [auto_reply]
 enabled = true            # a plain "yes, send it" gets the overview PDF back at once, in the same conversation
-attachment = "marketing/brochure.pdf"
+attachment = "marketing/brochure-ads.pdf"   # the ads-first brochure without your contact; wr pdf puts your own copy first

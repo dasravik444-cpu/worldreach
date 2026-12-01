@@ -18,7 +18,7 @@
     client ...            the follow-ups we run for a client (new | list | preview | run | report | stop)
     set KEY VALUE         change one setting, e.g.  wr set SENDER_PHONE +91 ...
     pdf                   use your own copy of the overview PDF (saved in the Download folder)
-    brochure              build marketing/brochure.pdf again (after changing marketing/brochure.json)
+    brochure              build marketing/brochure-ads.pdf again (after changing marketing/brochure-ads.json)
 """
 from __future__ import annotations
 
@@ -227,8 +227,8 @@ def cmd_check(_a) -> int:
     pdf = overview_pdf(o)
     own = bool(pdf and pdf.parent == S.data_dir())
     edition = pdf_edition(pdf.read_bytes()) if pdf else ""
-    latest = pdf_edition((ROOT / "marketing" / "brochure.pdf").read_bytes()) \
-        if (ROOT / "marketing" / "brochure.pdf").is_file() else ""
+    shipped = ROOT / str(o["auto_reply"].get("attachment") or "marketing/brochure-ads.pdf")
+    latest = pdf_edition(shipped.read_bytes()) if shipped.is_file() else ""
     old = bool(own and edition and latest and edition < latest)
     line(own and not old, "overview PDF for interested businesses: " + (
         f"your own copy, edition {edition or 'unknown'} - OLDER than the newest ({latest}): save the new PDF into "
@@ -862,6 +862,10 @@ def cmd_set(a) -> int:
     return 0
 
 
+# The brochure's file names, newest first: the ads-first brochure (from 1 Dec 2026), then the older ones.
+PDF_NAMES = ("Aurenflow-Business-Ads*.pdf", "Aurenflow-brochure*.pdf", "Aurenflow-overview*.pdf")
+
+
 def pdf_edition(data: bytes) -> str:
     """The edition the brochure builder writes into the PDF's title ("Aurenflow overview, edition INT-2026-11d")."""
     m = re.search(rb"edition ([A-Z]{2,4}-\d{4}-[0-9A-Za-z-]+)", data or b"")
@@ -870,20 +874,19 @@ def pdf_edition(data: bytes) -> str:
 
 def cmd_pdf(_a) -> int:
     """Your own copy of the overview (with your phone and e-mail) from the Download folder: the PDF businesses get.
-    Its file is "Aurenflow-brochure.pdf" (older ones: "Aurenflow-overview.pdf"). The phone saves a second download
-    as "Aurenflow-brochure (2).pdf": every such name counts, and the newest
+    Its file is "Aurenflow-Business-Ads-From-100-vN.pdf" (older ones: "Aurenflow-brochure.pdf",
+    "Aurenflow-overview.pdf"). The phone saves a second download as "... (2).pdf": every such name counts, and the newest
     edition wins (then the newest file), so an old copy left in Download is never taken by mistake."""
 
     folders = [Path(p) for p in (os.environ.get("DOWNLOAD_DIR", ""), "/sdcard/Download", str(Path.home() / "Downloads"))
                if p and Path(p).is_dir()]
     found = []
-    for f in {f.resolve() for d in folders for pattern in ("Aurenflow-brochure*.pdf", "Aurenflow-overview*.pdf")
-              for f in d.glob(pattern)}:
+    for f in {f.resolve() for d in folders for pattern in PDF_NAMES for f in d.glob(pattern)}:
         data = f.read_bytes()
         if data.startswith(b"%PDF"):
             found.append((pdf_edition(data), f.stat().st_mtime, f, data))
     if not found:
-        print("No Aurenflow-brochure....pdf in your Download folder. Save the PDF I sent you there first.")
+        print("No Aurenflow-Business-Ads....pdf in your Download folder. Save the PDF I sent you there first.")
         return 1
     found.sort(key=lambda x: (x[0], x[1]))
     edition, _, chosen, data = found[-1]
@@ -900,7 +903,7 @@ def cmd_pdf(_a) -> int:
 
 
 def cmd_brochure(a) -> int:
-    return subprocess.call([sys.executable, str(ROOT / "marketing" / "build_brochure.py"), *a.rest], cwd=ROOT)
+    return subprocess.call([sys.executable, str(ROOT / "marketing" / "build_ads_brochure.py"), *a.rest], cwd=ROOT)
 
 
 # ---------------------------------------------------------------------------------------------------- main

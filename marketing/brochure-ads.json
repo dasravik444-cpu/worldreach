@@ -1,0 +1,179 @@
+{
+ "_comment": "The ads-first brochure (marketing/brochure-ads.pdf), from 1 Dec 2026 the PDF on every first e-mail. Page 1: the ad campaigns (ads_page); page 2: what we set up besides (auto_page), who it is for, the contact. $100 a month is the AD BUDGET paid straight to Google or Meta; our own fee is quoted separately (the owner, 1 Dec 2026). Your phone and e-mails are NOT kept here (this repository is public): they go only into your own copy, built with --phone and --email. Change the words here, then: python marketing/build_ads_brochure.py",
+ "brand": "Aurenflow",
+ "tagline": "Customer growth for local businesses",
+ "edition": "INT-2026-12a",
+ "layout": "ads-first",
+ "headline": "Every call answered. Every customer back.",
+ "subline": "",
+ "services": [],
+ "ads_page": {
+  "eyebrow": "Ad campaigns for local businesses",
+  "headline": "Be the business your neighbourhood finds first.",
+  "subline": "Your ads on Google, Facebook, Instagram and WhatsApp, run for you: a big boost to your name and trust nearby, and more new customers.",
+  "price": {
+   "from": "Ads from just",
+   "amount": "$100",
+   "per": "a month",
+   "note": "About $5 on each day you are open. Paid straight to Google or Meta; pause any time."
+  },
+  "channels_label": "Where your customers will see you",
+  "channels": [
+   {
+    "icon": "search",
+    "name": "Google Search & Maps",
+    "text": "At the top when someone nearby searches for what you offer."
+   },
+   {
+    "icon": "people",
+    "name": "Facebook & Instagram",
+    "text": "Your business in the feeds of people who live around you."
+   },
+   {
+    "icon": "chat",
+    "name": "WhatsApp",
+    "text": "One tap on the ad opens a chat with you to book or ask."
+   },
+   {
+    "icon": "play",
+    "name": "YouTube",
+    "text": "Short videos about your business, shown in your area."
+   }
+  ],
+  "any_platform": "Or any other platform you want: we run it there too.",
+  "benefits_label": "What it does for your business",
+  "benefits": [
+   {
+    "art": "social",
+    "title": "Known in your area",
+    "text": "Thousands of people around you see your business, your team and what you offer."
+   },
+   {
+    "art": "approve",
+    "title": "Trusted before the visit",
+    "text": "Clear, honest ads: who you are, what you offer, where and when."
+   },
+   {
+    "art": "receptionist",
+    "title": "More leads and customers",
+    "text": "More enquiries every week, each answered day and night and turned into bookings."
+   }
+  ],
+  "flow_label": "How we run your ads",
+  "flow": [
+   {
+    "title": "We plan",
+    "text": "who to reach, how far around you, and the budget."
+   },
+   {
+    "title": "You approve",
+    "text": "every ad before it goes live."
+   },
+   {
+    "title": "We run it",
+    "text": "and adjust it every week to get more from each dollar."
+   },
+   {
+    "title": "You see it",
+    "text": "a simple monthly report: spend, calls and bookings."
+   }
+  ],
+  "sources": "$100 a month = about $5 a day on 20 open days; it is your ad budget, paid straight to Google or Meta. Minimum budgets are set by Google and Meta. Our service is quoted separately."
+ },
+ "auto_page": {
+  "eyebrow": "And when they call, everything runs by itself",
+  "headline": "Every call answered. Every customer back.",
+  "subline": "The people your ads bring in reach a business that always answers, follows up and brings them back, with no extra work for you.",
+  "services_label": "What we set up for you",
+  "services": [
+   {
+    "art": "receptionist",
+    "title": "A receptionist when you're closed",
+    "text": "An agent that answers calls in the evenings, at night and on holidays, and takes the booking."
+   },
+   {
+    "art": "followup",
+    "title": "Follow-ups on WhatsApp & social",
+    "text": "Messages on WhatsApp, Instagram and Facebook answered, and every enquiry followed up."
+   },
+   {
+    "art": "winback",
+    "title": "Win back lost customers",
+    "text": "A warm welcome back for those who drifted away, and a reminder when it's time to rebook."
+   },
+   {
+    "art": "reviews",
+    "title": "More Google reviews",
+    "text": "Happy customers asked at the right moment, within Google's rules."
+   },
+   {
+    "art": "payment",
+    "title": "Missed-payment reminders",
+    "text": "Polite, private and always on time."
+   },
+   {
+    "art": "website",
+    "title": "A website that books",
+    "text": "Fast and clear, with a booking button. Built and looked after for you."
+   }
+  ],
+  "show_steps": false,
+  "show_industries": true
+ },
+ "steps": [
+  {
+   "art": "talk",
+   "title": "Tell us your challenges",
+   "text": "Quiet days, few reviews, customers drifting away."
+  },
+  {
+   "art": "dig",
+   "title": "We dig deep",
+   "text": "We study your customers, reviews and competitors."
+  },
+  {
+   "art": "approve",
+   "title": "We build your plan",
+   "text": "Share your customer list. We write, you approve."
+  },
+  {
+   "art": "growth",
+   "title": "You see results",
+   "text": "More visits, more reviews, a clear monthly report."
+  }
+ ],
+ "industries": [
+  {
+   "icon": "gym",
+   "label": "Gyms, studios & martial arts"
+  },
+  {
+   "icon": "scissors",
+   "label": "Salons & spas"
+  },
+  {
+   "icon": "cup",
+   "label": "Restaurants & cafés"
+  },
+  {
+   "icon": "bed",
+   "label": "Hotels & guesthouses"
+  },
+  {
+   "icon": "wrench",
+   "label": "Home services & garages"
+  },
+  {
+   "icon": "paw",
+   "label": "Pet care, shops & more"
+  }
+ ],
+ "promises": [
+  "You approve every ad and message",
+  "Your customer list stays yours",
+  "Fully within Google's review rules"
+ ],
+ "cta_title": "Let's grow your business.",
+ "cta_text": "A 5-minute call: we show you your ad plan and the first messages we'd send. No obligation.",
+ "contact_fallback": "Simply reply to our e-mail"
+}

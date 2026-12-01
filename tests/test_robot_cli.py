@@ -105,10 +105,13 @@ def test_the_shipped_files_are_consistent():
     prefixes = [p for code in ("us", "gb", "ie") for p in C.load_market(code).cities]
     assert len(prefixes) == len(set(prefixes))
     # nothing personal in the repository: no phone number, no address, no password
-    text = (ROOT / "settings-example.txt").read_text() + (ROOT / "marketing" / "brochure.json").read_text()
+    text = (ROOT / "settings-example.txt").read_text() + (ROOT / "marketing" / "brochure.json").read_text() + \
+        (ROOT / "marketing" / "brochure-ads.json").read_text()
     assert not re.search(r"\+91[\s\d]{8,}|@gmail\.com", text)
-    assert (ROOT / "marketing" / "brochure.pdf").read_bytes().startswith(b"%PDF")
-    assert b"edition INT-" in (ROOT / "marketing" / "brochure.pdf").read_bytes()
+    for name in ("brochure.pdf", "brochure-ads.pdf"):
+        data = (ROOT / "marketing" / name).read_bytes()
+        assert data.startswith(b"%PDF") and b"edition INT-" in data
+        assert b"gmail" not in data                      # the copy in the code carries no contact details
 
 
 def test_wr_pdf_takes_the_owner_s_own_copy_from_download(tmp_path, monkeypatch):
@@ -120,7 +123,7 @@ def test_wr_pdf_takes_the_owner_s_own_copy_from_download(tmp_path, monkeypatch):
     monkeypatch.setenv("DOWNLOAD_DIR", str(down))
     (tmp_path / "data").mkdir()
     o = C.load(ROOT / "config" / "outreach.toml")
-    assert overview_pdf(o) == ROOT / "marketing" / "brochure.pdf"          # the one that comes with the code
+    assert overview_pdf(o) == ROOT / "marketing" / "brochure-ads.pdf"      # the one that comes with the code
     assert cli.cmd_pdf(None) == 1
     (down / "Aurenflow-overview.pdf").write_bytes(b"%PDF-1.4 mine")
     assert cli.cmd_pdf(None) == 0
@@ -192,3 +195,19 @@ def test_the_weekend_lead_search_runs_only_on_saturdays_and_sundays():
     assert robot.next_slot(weekend, {}, ts("2026-12-06 22:00")) is None or \
         robot.next_slot(weekend, {}, ts("2026-12-06 22:00")) >= ts("2026-12-12 15:00")
     assert robot.command(weekend, {})[2:4] == ["leads", "--minutes"]
+
+
+def test_wr_pdf_takes_the_ads_brochure_over_the_older_ones(tmp_path, monkeypatch):
+    from worldreach.outreach.engine import overview_pdf
+
+    down = tmp_path / "Download"
+    down.mkdir()
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("DOWNLOAD_DIR", str(down))
+    (tmp_path / "data").mkdir()
+    (down / "Aurenflow-brochure.pdf").write_bytes(b"%PDF-1.4 /Title (Aurenflow brochure, edition INT-2026-11e)")
+    (down / "Aurenflow-Business-Ads-From-100-v1.pdf").write_bytes(
+        b"%PDF-1.4 /Title (Aurenflow brochure, edition INT-2026-12a)")
+    assert cli.cmd_pdf(None) == 0
+    o = C.load(ROOT / "config" / "outreach.toml")
+    assert cli.pdf_edition(overview_pdf(o).read_bytes()) == "INT-2026-12a"
