@@ -230,3 +230,29 @@ def test_wr_set_adds_a_mailbox_and_asks_for_the_password_hidden(tmp_path, monkey
     assert box3.password == "abcdefghijklmnop" and not box3.problem()
     assert cli.cmd_set(argparse.Namespace(key="MAILBOX_3", value=["yahoo"])) == 2
     assert cli.cmd_set(argparse.Namespace(key="MAILBOX_9_ADDRESS", value=["x@gmail.com"])) == 2
+
+
+def test_a_job_that_found_no_internet_is_tried_again_every_few_minutes(monkeypatch, tmp_path):
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path))
+    clock = {"t": ts("2026-12-02 08:00")}
+    monkeypatch.setattr(robot.time, "time", lambda: clock["t"])
+    online = {"ok": False}
+    monkeypatch.setattr(robot, "wait_for_internet", lambda *a, **k: online["ok"])
+    monkeypatch.setattr(robot, "run_command", lambda *a, **k: 0)
+    st = {}
+    off = {"ROBOT_AUTO_UPDATE": "no", "ROBOT_BACKUP": "no", "ROBOT_LEADS": "no", "ROBOT_EMAILS": "no",
+           "ROBOT_CLIENTS": "no", "ROBOT_HUNT": "no"}
+    job, slot = robot.pick_due(clock["t"], st, off)
+    assert job.name == "summary"
+    robot.run_job(job, slot, off, st)                         # 08:00: the Wi-Fi is down
+    assert "trying again" in st["jobs"]["summary"]["result"]
+    clock["t"] += 60
+    assert robot.pick_due(clock["t"], st, off) is None        # not in a tight loop
+    clock["t"] += 300
+    job, slot = robot.pick_due(clock["t"], st, off)           # five minutes later: the same 08:00 summary again
+    assert job.name == "summary" and slot == ts("2026-12-02 08:00")
+    online["ok"] = True
+    robot.run_job(job, slot, off, st)                         # the Wi-Fi is back: done
+    assert st["jobs"]["summary"]["result"] == "ok"
+    clock["t"] += 600
+    assert robot.pick_due(clock["t"], st, off) is None        # and not sent twice

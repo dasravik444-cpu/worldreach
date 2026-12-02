@@ -252,6 +252,9 @@ def cmd_check(_a) -> int:
 
 
 # ---------------------------------------------------------------------------------------------------- e-mails
+OFFLINE_EXIT = 4        # the internet dropped during the job: the robot tries again in a few minutes
+
+
 def cmd_emails(a) -> int:
     from .outreach.engine import Engine
 
@@ -266,7 +269,7 @@ def cmd_emails(a) -> int:
     finally:
         store.close()
     print_summary(summary, eng.sent_log)
-    return code
+    return OFFLINE_EXIT if eng.offline and code in (0, 2) else code
 
 
 def print_summary(summary: dict, sent_log: list) -> None:
@@ -568,6 +571,7 @@ def cmd_summary(a) -> int:
     to = str(o["sender"].get("notify_email") or "").strip()
     if not to and boxes:
         to = boxes[0].address
+    offline = False
     for box in sorted(boxes, key=lambda b: b.key in paused):      # a paused mailbox only if no other is left
         mailbox = open_mailbox(box)
         try:
@@ -578,6 +582,10 @@ def cmd_summary(a) -> int:
         if res.ok:
             print(f"\nSent to {to} from {box.address}.")
             return 0
+        offline = offline or res.status == "network"
+    if offline:
+        print("\nNo internet connection to the mail server - the robot tries again in a few minutes.")
+        return OFFLINE_EXIT
     print(f"\nThe summary could not be e-mailed to {to or '(no NOTIFY_EMAIL)'} - check  wr check .")
     return 1
 

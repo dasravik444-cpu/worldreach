@@ -108,6 +108,7 @@ class Engine:
         self.notes: list[str] = []
         self.alerts: list[str] = []                # for the owner's e-mail: pauses, logins that stopped working
         self.code = 0
+        self.offline = False                       # the internet dropped during this run (robot: try again soon)
         self.stats = {"new": 0, "followups": 0, "overviews": 0, "bounces": 0, "positive": 0, "negative": 0, "other": 0,
                       "skipped": 0, "wa_queued": 0, "wa_done": 0, "planned": 0, "not_emailed_by_rule": 0}
         self.status_updates: dict[str, dict[str, str]] = {}     # market -> lead key -> Status
@@ -319,6 +320,8 @@ class Engine:
                 events, cursor = self._mailer(box).scan(known_emails=known, known_msgids=msgids, cursor=cursor)
             except Exception as exc:  # noqa: BLE001 - an inbox problem must not stop sending or the Sheet update
                 self.notes.append(f"could not read the inbox of {box.address}: {type(exc).__name__}: {str(exc)[:200]}")
+                if isinstance(exc, (OSError, EOFError)) or type(exc).__name__ == "abort":
+                    self.offline = True         # the connection dropped: the robot tries again in a few minutes
                 if self.live:
                     self.code = max(self.code, 2)
                 continue
@@ -681,8 +684,9 @@ class Engine:
                 self.code = max(self.code, 2)
                 queues[box_key] = []
             elif res.status == "network":
-                self.notes.append(f"no internet connection to the mail server ({res.detail[:120]}) - trying again next run")
+                self.notes.append(f"no internet connection to the mail server ({res.detail[:120]}) - trying again soon")
                 self.code = max(self.code, 2)
+                self.offline = True
                 break
             elif res.status == "temp":
                 temp_failures[box_key] = temp_failures.get(box_key, 0) + 1

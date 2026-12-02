@@ -144,7 +144,10 @@ def pick_due(now: float, status: dict, settings: dict) -> tuple[Job, float] | No
         job = JOBS[name]
         if not switched_on(job, settings):
             continue
-        slot = due_slot(job, settings, now, (status.get("jobs") or {}).get(name, {}).get("slot"))
+        rec = (status.get("jobs") or {}).get(name, {})
+        if float(rec.get("retry_at") or 0) > now:
+            continue                    # it found no internet a moment ago: its retry comes in a few minutes
+        slot = due_slot(job, settings, now, rec.get("slot"))
         if slot is not None:
             return job, slot
     return None
@@ -357,10 +360,17 @@ def command(job: Job, settings: dict) -> list[str]:
     return [*run, "emails"]
 
 
+OFFLINE_EXIT = 4                       # a job's exit code when the internet dropped during it (worldreach/cli.py)
+RETRY_OFFLINE_S = 300                  # then the same job is tried again after this many seconds, until it works
+
+
 def run_job(job: Job, slot: float, settings: dict, st: dict) -> bool:
-    """Run one job and record it. True when the robot should restart (an update came in)."""
-    st.setdefault("jobs", {})[job.name] = {**st.get("jobs", {}).get(job.name, {}), "slot": slot, "started": time.time(),
-                                           "result": "running"}
+    """Run one job and record it. True when the robot should restart (an update came in). A job that found no
+    internet (the tablet's Wi-Fi drops at night) is not done: it is tried again every few minutes, as long as its
+    start time is not too old (late_hours), instead of waiting for its next turn."""
+    before = dict(st.get("jobs", {}).get(job.name, {}))
+    st.setdefault("jobs", {})[job.name] = {**before, "slot": slot, "started": time.time(), "result": "running",
+                                           "retry_at": 0}
     st["current"] = job.name
     beat(st)
     updated = False
@@ -377,9 +387,16 @@ def run_job(job: Job, slot: float, settings: dict, st: dict) -> bool:
     else:
         log(f"--- {job.title} starts")
         code = run_command(command(job, settings), job.timeout_min, st)
-        result = {0: "ok", 2: "ok, with a problem to look at (wr log)", 3: "skipped: another job was running"}.get(
-            code, f"failed (exit code {code})")
+        result = {0: "ok", 2: "ok, with a problem to look at (wr log)", 3: "skipped: another job was running",
+                  OFFLINE_EXIT: "failed: no internet connection"}.get(code, f"failed (exit code {code})")
     log(f"--- {job.title}: {result}")
+    if result == "failed: no internet connection" and not should_stop():
+        # not done: the same start time stays due, tried again in a few minutes
+        st["jobs"][job.name].update(slot=before.get("slot"), retry_at=time.time() + RETRY_OFFLINE_S,
+                                    result="no internet - trying again every few minutes", finished=time.time())
+        st["current"] = ""
+        beat(st)
+        return False
     if result.startswith(("failed", "ok, with a problem")):
         ping("fail", f"WorldReach: the {job.title} at {datetime.now():%a %H:%M} ended: {result}\n"
                      "Look on the tablet:  wr status  and  wr log")
