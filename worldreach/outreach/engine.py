@@ -488,7 +488,7 @@ class Engine:
             return
         self._send_all(items)
 
-    def _pick(self, quotas: dict[str, int]) -> list[Item]:
+    def _pick(self, quotas: dict[str, int], new_only: bool = False) -> list[Item]:
         e = self.o["email"]
         now = self.now()
         left = dict(quotas)
@@ -498,8 +498,8 @@ class Engine:
         blocked = lambda *vals: any(v and v.lower() in sup for v in vals)  # noqa: E731
         self._align_follow_ups(now)
         # 1. follow-ups that are due, from the mailbox that wrote the first e-mail
-        for t in self.store.q("SELECT * FROM threads WHERE stage='active' AND next_due IS NOT NULL AND next_due<=? "
-                              "ORDER BY next_due", (now,)):
+        for t in ([] if new_only else self.store.q("SELECT * FROM threads WHERE stage='active' AND next_due IS NOT NULL AND next_due<=? "
+                              "ORDER BY next_due", (now,))):
             lead = self.by_key.get(t["lead_key"])
             if (self.use_sheet and lead is None) or (lead and not lead.system_managed) or \
                     blocked(t["email"], "@" + email_domain(t["email"])):
@@ -760,7 +760,8 @@ class Engine:
             self.code = 2
             return
         self.max_emails = len(self.usable)
-        items = [i for i in self._pick({b.key: 1 for b in self.usable}) if i.kind == "new"]
+        # a first e-mail (not a follow-up that happens to be due) is what a new business would get
+        items = [i for i in self._pick({b.key: 1 for b in self.usable}, new_only=True) if i.kind == "new"]
         self.status_updates.clear()
         if not items:
             self.notes.append("test: no business left to take the e-mail's words from (run the lead search first)")

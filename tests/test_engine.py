@@ -564,3 +564,23 @@ def test_room_in_any_24_hours_is_never_more_than_the_days_warm_up_limit(tmp_path
     assert ramp.room_24h(store, o, b, clock.now()) == 25              # not 480 - 75: Gmail counts any 24 hours
     clock.sleep(12 * 3600 + 60)
     assert ramp.room_24h(store, o, b, clock.now()) == 100             # once they are 24 hours old
+
+
+def test_the_spam_test_works_while_follow_ups_are_due_and_skips_a_paused_mailbox(tmp_path):
+    o = outreach_config(email={"follow_up_days": [1]})
+    clock = Clock()
+    a, b = FakeMailbox("sender1@gmail.com", clock=clock), FakeMailbox("sender2@gmail.com", clock=clock)
+    mailers = {a.address: a, b.address: b}
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(200)
+    run_day(store, clock, [box(1), box(2)], mailers, "2026-12-04", leads=leads, o=o)        # Friday
+    store.set_box(b.address, paused_until=clock.now() + 86400, pause_reason="the provider's sending limit")
+    clock.set("2026-12-06 08:00", "Asia/Kolkata")                     # Sunday: follow-ups due, no office hours
+    assert store.q("SELECT COUNT(*) AS n FROM threads WHERE next_due <= ?", (clock.now(),))[0]["n"] > 0
+    before = (len(a.sent), len(b.sent))
+    code, summary = engine(store, clock, [box(1), box(2)], mailers, leads=leads, o=o, test_to=["me@gmail.com"]).run()
+    assert [str(m["To"]) for _, m in a.sent[before[0]:]] == ["me@gmail.com"]
+    msg = a.sent[-1][1]
+    assert not str(msg["Subject"]).startswith("Re: ")                 # a first e-mail, not a due follow-up
+    assert len(b.sent) == before[1]                                   # the paused mailbox sends nothing
+    assert any("paused" in n for n in summary["notes"])
