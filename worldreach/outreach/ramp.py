@@ -80,6 +80,11 @@ def room_24h(store: Store, o: dict, box, now: float, ahead: float = 0.0) -> int:
     top = int(o["ramp"]["max_24h"].get(box.kind) or o["ramp"]["max_24h"]["smtp"])
     if box.max_per_day:
         top = min(top, box.max_per_day)
+    # The warm-up limit holds for ANY 24 hours too, as the provider counts: the US evening and the UK morning fall
+    # on two of our days, and 100 + 75 within 24 hours tripped Gmail's limit for a 100-a-day mailbox (3 Dec 2026).
+    cap = int(store.box(box.key).get("cap") or 0)
+    if cap:
+        top = min(top, cap)
     return max(0, top - store.sent_since(box.key, now + ahead - 86400))
 
 
@@ -99,12 +104,22 @@ def _step_under(steps: list[int], level: int) -> int:
 def on_limit(store: Store, o: dict, box, day: str, now: float, detail: str) -> float:
     """The provider refused with "daily sending limit". Returns when sending may start again."""
     steps = steps_for(o, box)
+    st = store.box(box.key)
     took = store.sent_since(box.key, now - 86400)
-    ceiling = max(steps[0], int(took * 0.85))
-    step = min(max(0, int(store.box(box.key).get("step") or 0) - 1), _step_under(steps, ceiling))
-    return _pause(store, box.key, now, float(o["brakes"]["limit_pause_hours"]),
-                  f"the provider's sending limit was reached after {took} e-mails in 24 hours ({detail[:120]})", day,
-                  step=step, cap_day="", ceiling=ceiling, ceiling_until=now + WEEK)
+    again = bool(st.get("ceiling")) and now < float(st.get("ceiling_until") or 0)
+    if again:
+        # the second time within a week: the provider has lowered this account's limit. Half of what got through,
+        # a longer rest, and two weeks before the limit may rise again.
+        ceiling = max(10, took // 2)
+        hours, until = 2 * float(o["brakes"]["limit_pause_hours"]), now + 2 * WEEK
+    else:
+        ceiling = max(steps[0], int(took * 0.85))
+        hours, until = float(o["brakes"]["limit_pause_hours"]), now + WEEK
+    step = min(max(0, int(st.get("step") or 0) - 1), _step_under(steps, ceiling))
+    return _pause(store, box.key, now, hours,
+                  f"the provider's sending limit was reached after {took} e-mails in 24 hours"
+                  + (" (the second time this week: limit halved)" if again else "") + f" ({detail[:120]})", day,
+                  step=step, cap_day="", ceiling=ceiling, ceiling_until=until)
 
 
 def on_blocked(store: Store, o: dict, box, day: str, now: float, detail: str) -> float:

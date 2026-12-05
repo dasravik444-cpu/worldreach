@@ -502,3 +502,63 @@ def test_three_gmails_each_write_to_their_own_businesses_with_the_pdf(tmp_path, 
         assert len(follow) == len(set(follow))                      # and each of them once
     every = [str(msg["To"]) for m in boxes_ for _, msg in m.sent if not str(msg["Subject"]).startswith("Re: ")]
     assert len(every) == len(set(every))                            # new businesses on days 2 and 3: still nobody twice
+
+
+def test_the_warm_up_limit_holds_for_any_24_hours_across_the_us_evening_and_the_uk_morning(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    o = outreach_config(email={"follow_up_days": []})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(400) + make_leads(400, prefix="MAN", tz="Europe/London", market="gb", country="GB",
+                                         city="Manchester", legal="Ltd/LLP/PLC")
+    start = datetime(2026, 12, 1, 0, 35, tzinfo=timezone.utc)
+    for h in range(4 * 24):                              # four days, a run every hour like the robot ...
+        if 14 <= h % 24 <= 20:
+            continue                                     # ... but the tablet's Wi-Fi is down for a few hours a day
+        clock.set((start + timedelta(hours=h)).strftime("%Y-%m-%d %H:%M"), "UTC")
+        before = len(mb.sent)
+        engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, codes=("us", "gb")).run()
+        cap = int(store.box(mb.address).get("cap") or 0)
+        times = [t for t, _ in mb.sent]
+        if len(mb.sent) > before:                        # after every run: the last 24 hours within today's limit
+            assert sum(1 for t in times if t > clock.now() - 86400) <= cap
+    assert len(mb.sent) > 250                            # and it does send: 50, 100, 200 ... as planned
+
+
+def test_a_second_provider_limit_within_a_week_halves_the_mailbox(tmp_path):
+    clock = Clock()
+    clock.set("2026-12-03 10:00", "America/Chicago")
+    store = Store(str(tmp_path / "o.sqlite"))
+    o = outreach_config()
+    b = box(1)
+    for i in range(175):
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,msgid,sent_at,day,status) "
+                           "VALUES(?,?,?,?,?,?,?,?)", (f"x{i}@a.com", "k", b.key, 1, "", clock.now() - 3600, "d", "sent"))
+    ramp.on_limit(store, o, b, "2026-12-03", clock.now(), "550 5.4.5 Daily user sending limit exceeded")
+    assert store.box(b.key)["ceiling"] == 148
+    clock.sleep(2 * 86400)
+    for i in range(47):
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,msgid,sent_at,day,status) "
+                           "VALUES(?,?,?,?,?,?,?,?)", (f"y{i}@a.com", "k", b.key, 1, "", clock.now() - 3600, "d", "sent"))
+    until = ramp.on_limit(store, o, b, "2026-12-05", clock.now(), "550 5.4.5 Daily user sending limit exceeded")
+    st = store.box(b.key)
+    assert st["ceiling"] == 23 and "second time" in st["pause_reason"]
+    assert until - clock.now() == 40 * 3600
+
+
+def test_room_in_any_24_hours_is_never_more_than_the_days_warm_up_limit(tmp_path):
+    clock = Clock()
+    clock.set("2026-12-04 09:00", "Europe/London")
+    store = Store(str(tmp_path / "o.sqlite"))
+    o = outreach_config()
+    b = box(1)
+    store.set_box(b.key, step=1, cap_day="2026-12-04", cap=100)        # warm-up day 2: 100 a day
+    for i in range(75):                                               # yesterday evening's e-mails, 12 hours ago
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,msgid,sent_at,day,status) "
+                           "VALUES(?,?,?,?,?,?,?,?)", (f"x{i}@a.com", "k", b.key, 1, "", clock.now() - 12 * 3600,
+                                                       "2026-12-03", "sent"))
+    assert ramp.room_24h(store, o, b, clock.now()) == 25              # not 480 - 75: Gmail counts any 24 hours
+    clock.sleep(12 * 3600 + 60)
+    assert ramp.room_24h(store, o, b, clock.now()) == 100             # once they are 24 hours old

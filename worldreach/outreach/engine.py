@@ -769,6 +769,9 @@ class Engine:
         for n, box in enumerate(self.usable):
             item = items[n % len(items)]
             item = Item(item.kind, item.step, item.email, item.lead, None, box.key)
+            if float(self.store.box(box.key).get("paused_until") or 0) > self.now():
+                self.notes.append(f"test: {box.address} is paused - no test e-mail from it")
+                continue
             if problem := self._mailer(box).check():
                 self.notes.append(f"test: {problem}")
                 self.code = 2
