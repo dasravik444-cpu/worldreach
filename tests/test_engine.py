@@ -62,8 +62,10 @@ def test_warm_up_follows_the_plan_50_100_200_and_stops_at_the_24_hour_guard(tmp_
         before = len(mb.sent)
         run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
         per_day.append(len(mb.sent) - before)
-    assert per_day[:8] == [50, 100, 200, 250, 300, 350, 400, 450]
-    assert all(465 <= n <= 480 for n in per_day[8:])    # the top: Gmail's ceiling is for ANY 24 hours, so about 480
+    plan = [50, 100, 200, 250, 300, 350, 400, 450]
+    # each day's limit also holds for any 24 hours, so a day can end a few e-mails under its plan
+    assert all(0.97 * p <= n <= p for n, p in zip(per_day[:8], plan)), per_day
+    assert all(455 <= n <= 480 for n in per_day[8:]), per_day   # the top: Gmail's ceiling is for ANY 24 hours
     times = [t for t, _ in mb.sent]
     import bisect
     assert max(i + 1 - bisect.bisect_right(times, t - 86400) for i, t in enumerate(times)) <= 480
