@@ -22,6 +22,10 @@ require_contact = true
 exclude_closed = true
 allow_unmatched_categories = false
 exclude_chains = [
+  "sports direct", "jd sports", "jd gyms", "decathlon", "sweaty betty", "puregym", "pure gym", "the gym group",
+  "david lloyd", "nuffield health", "bannatyne", "virgin active", "fitness first", "everlast", "energie fitness",
+  "sally beauty", "sally salon", "salon services", "capital hair", "sweet squared", "toni & guy", "rush hair",
+  "headmasters", "regis",
   "dyno-rod", "dyno rod", "pimlico plumbers", "rentokil", "british gas", "foxtons", "purplebricks", "savills",
   "knight frank", "winkworth", "countrywide", "connells", "your move", "interflora", "warburtons", "pandora",
   "h.samuel", "ernest jones", "goldsmiths", "hollywood bowl", "tenpin", "topgolf", "trampoline park group",

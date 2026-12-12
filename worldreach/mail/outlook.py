@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-from ..outreach.classify import bounced_addresses, classify_reply, is_bounce, new_text
+from ..outreach.classify import bounce_reason, bounced_addresses, classify_reply, is_bounce, new_text
 from ..settings import secrets_dir
 from .base import InboxEvent, Mailbox, SendResult
 
@@ -222,8 +222,13 @@ class GraphMailbox(Mailbox):
             hits = bounced_addresses(h, body, known_emails)
             if not hits and thread_email:
                 hits = {thread_email}
-            return [InboxEvent("bounce", e, ref=ref) for e in sorted(hits)]
-        return [InboxEvent("reply", thread_email, classify_reply(subject, body, h), new_text(body), ref)]
+            why = bounce_reason(body)
+            return [InboxEvent("bounce", e, reply_kind=why, ref=ref) for e in sorted(hits)]
+        try:
+            at = datetime.fromisoformat(str(m.get("receivedDateTime") or "").replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            at = 0.0
+        return [InboxEvent("reply", thread_email, classify_reply(subject, body, h), new_text(body), ref, at=at)]
 
 
 def _iso(ts: float) -> str:

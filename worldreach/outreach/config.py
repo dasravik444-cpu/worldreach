@@ -28,7 +28,7 @@ DEFAULTS: dict = {
     "email": {
         "enabled": True,
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
-        "follow_up_days": [1],
+        "follow_up_days": [4, 9],
         # The business's own office hours, in its own time zone.
         "window_start": "08:30", "window_end": "16:30", "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates
@@ -155,6 +155,7 @@ class Market:
     default_tz: str
     cities: dict = field(default_factory=dict)       # lead-id prefix -> (city name, time zone)
     categories: list = field(default_factory=list)   # [{key, label, ...}] of the market's campaigns
+    chains: list = field(default_factory=list)       # chains and big brands never written to ([filters] exclude_chains)
     language: str = "en"
 
     def tz_of(self, lead_id: str) -> str:
@@ -198,7 +199,8 @@ def load_market(code: str, root: Path | None = None) -> Market:
     country = first["campaign"]["country"]
     return Market(code=code, country=country, name=PACKS[country].name, leads_tab=first["sheets"]["leads_tab"],
                   default_tz=first["campaign"]["timezone"], cities=cities,
-                  categories=[dict(c) for c in first["categories"]], language=PACKS[country].language)
+                  categories=[dict(c) for c in first["categories"]], language=PACKS[country].language,
+                  chains=[str(x).lower() for x in (first.get("filters") or {}).get("exclude_chains") or []])
 
 
 def load_markets(codes: list[str], root: Path | None = None) -> list[Market]:

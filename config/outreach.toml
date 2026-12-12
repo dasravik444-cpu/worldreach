@@ -3,15 +3,13 @@
 
 [email]
 enabled = true
-# Follow-ups: days after the first e-mail (the owner's choice, 1 Dec 2026: at most 2 e-mails per business - the
-# first, and one follow-up the next working day). Only in their office hours, never two within 20 hours; any reply,
-# "no" or bounce stops it. Follow-ups count towards each mailbox's daily limit: every new business costs up to 2
-# e-mails, so 480 a day reaches about 240 new businesses a day.
-follow_up_days = [1]
-# The two-page overview on every FIRST e-mail (the owner's choice, 1 Dec 2026): "brochure" = your own copy, put in
-# place by  wr pdf . Leave it empty ("") to send it only to businesses that answer "yes" - attachments from new
-# mailboxes land in spam more often: watch the bounce and spam brakes in  wr status .
-attachment = "brochure"
+# Follow-ups: days after the first e-mail (relaunch approved by Ravik, 11 Dec 2026: 3 e-mails in all, each
+# follow-up adding one new fact). Only in their office hours, never two within 20 hours; any reply, "no" or bounce
+# stops them. Follow-ups count towards each mailbox's daily limit.
+follow_up_days = [4, 9]
+# No PDF on the first e-mail (relaunch, 11 Dec 2026, reversing the 1 Dec choice): the two-page overview goes only to
+# businesses that answer "yes" ([auto_reply]). "brochure" would attach it to every first e-mail again.
+attachment = ""
 # The business's own office hours, in its own time zone, on its working days.
 window_start = "08:30"
 window_end = "16:30"

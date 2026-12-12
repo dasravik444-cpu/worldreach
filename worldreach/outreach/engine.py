@@ -27,6 +27,7 @@ from ..mail import body_text, build_message, open_mailbox
 from ..mail.lint import lint
 from ..mail.verify import Verifier
 from ..settings import ROOT
+from . import fit as F
 from . import ramp
 from . import templates as T
 from .classify import snippet, wants_overview
@@ -43,6 +44,7 @@ NEXT_STEP = {"positive": "Answer today: offer a 5-minute call (the overview went
              "negative": "Removed - they will not be contacted again",
              "other": "Read the reply and answer it yourself"}
 NO_REPLY_AFTER_DAYS = 5
+AUTO_REPLY_SECONDS = 120    # a "reply" this soon after our e-mail was written by a machine (relaunch, 11 Dec 2026)
 MIN_FOLLOW_UP_GAP_H = 20     # never two e-mails to the same business within this many hours (also after a weekend)
 WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
@@ -110,7 +112,9 @@ class Engine:
         self.code = 0
         self.offline = False                       # the internet dropped during this run (robot: try again soon)
         self.stats = {"new": 0, "followups": 0, "overviews": 0, "bounces": 0, "positive": 0, "negative": 0, "other": 0,
-                      "skipped": 0, "wa_queued": 0, "wa_done": 0, "planned": 0, "not_emailed_by_rule": 0}
+                      "skipped": 0, "wa_queued": 0, "wa_done": 0, "planned": 0, "not_emailed_by_rule": 0,
+                      "not_a_fit": 0}
+        self.misfits: dict[str, int] = {}          # why businesses were left out as a poor fit (this run)
         self.status_updates: dict[str, dict[str, str]] = {}     # market -> lead key -> Status
         self.new_replies: list[dict] = []
         self.preview: list[list] = []
@@ -338,15 +342,23 @@ class Engine:
             if t and t["stage"] != "bounced":
                 self.store.conn.execute("UPDATE threads SET stage='bounced', next_due=NULL, updated_at=? WHERE email=?",
                                         (now, ev.email))
+                blocked = ev.reply_kind == "blocked"         # refused as spam/policy (5.7.x), not a missing address
                 self.store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status,error) "
                                         "VALUES(?,?,?,?,?,?,?,?)", (ev.email, t["lead_key"], t["mailbox"] or box.key,
-                                                                    t["step"], now, self._day(), "bounced", "bounce message"))
-                self.store.suppress(ev.email, "email", "bounced (address does not exist)", "bounce")
+                                                                    t["step"], now, self._day(),
+                                                                    "blocked" if blocked else "bounced",
+                                                                    "blocked by the receiving server (5.7.x)" if blocked
+                                                                    else "bounce message"))
+                self.store.suppress(ev.email, "email", "blocked by the receiving server (spam/policy)" if blocked
+                                    else "bounced (address does not exist)", "bounce")
                 self.stats["bounces"] += 1
                 self._set_status(lead, STATUS_BOUNCED)
             return
         if ev.reply_kind == "auto" or t is None or t["stage"] in ("replied", "opted_out") and ev.reply_kind == "other":
             return
+        if ev.at and t["last_sent"] and -300 <= ev.at - float(t["last_sent"]) <= AUTO_REPLY_SECONDS \
+                and ev.reply_kind != "negative":
+            return                      # answered within 2 minutes of our e-mail: a machine, not a person
         stage = "opted_out" if ev.reply_kind == "negative" else "replied"
         self.store.conn.execute("UPDATE threads SET stage=?, next_due=NULL, reply_kind=?, reply_at=?, reply_snippet=?, "
                                 "updated_at=? WHERE email=?", (stage, ev.reply_kind, now, snippet(ev.text), now, ev.email))
@@ -530,7 +542,9 @@ class Engine:
         for k in used_leads:
             if k in self.by_key:
                 used_business |= business_keys(self.by_key[k])
-        for lead in sorted(self.leads, key=lambda ld: (0 if ld.opted_in else 1, ld.email_rank, self._score(ld))):
+        # a named owner or manager first (relaunch, 11 Dec 2026), then the surest addresses, then the best fit
+        for lead in sorted(self.leads, key=lambda ld: (0 if ld.opted_in else 1, 0 if ld.first_name else 1,
+                                                       ld.email_rank, self._score(ld))):
             if not any(v > 0 for v in left.values()):
                 break
             if not lead.fresh or lead.key in used_leads or not (lead.emails or lead.unverified_emails):
@@ -544,6 +558,12 @@ class Engine:
                 if rule == "consent_only" or (rule == "companies_only" and not lead.is_company):
                     self.stats["not_emailed_by_rule"] += 1
                     continue
+                market = self.markets.get(lead.market)
+                if why := F.misfit(lead, market.chains if market else ()):
+                    self.stats["not_a_fit"] += 1
+                    kind = why.split(" (")[0].split(",")[0]
+                    self.misfits[kind] = self.misfits.get(kind, 0) + 1
+                    continue
             keys = business_keys(lead)
             if keys & used_business or blocked(*[p for p, _ in lead.phones], *lead.whatsapp):
                 continue
@@ -555,6 +575,8 @@ class Engine:
                     continue
                 if e["one_per_domain"] and dom not in FREE_MAIL and dom in used_domains:
                     continue
+                if F.helpdesk(addr) and not lead.opted_in:
+                    continue                    # support@, customerservice@ ...: a helpdesk, not the owner
                 tried = True
                 verdict, why = self.verifier.check(addr)
                 if verdict == "bad" or (verdict == "risky" and not e["send_risky"] and "could not be checked" not in why):
@@ -984,6 +1006,11 @@ class Engine:
         if n:
             note = (f"{n} business(es) not e-mailed because their country's rules ask for consent first "
                     "(UK and Ireland: only limited companies may be e-mailed cold; docs/COMPLIANCE.md)")
+            if note not in self.notes:
+                self.notes.append(note)
+        if self.misfits:
+            note = ("not written to as a poor fit: " +
+                    ", ".join(f"{n} {why}" for why, n in sorted(self.misfits.items(), key=lambda x: -x[1])))
             if note not in self.notes:
                 self.notes.append(note)
         return {"status": status, "mode": "live" if self.live else "dry-run", **self.stats,

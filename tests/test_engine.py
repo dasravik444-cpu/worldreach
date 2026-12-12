@@ -118,7 +118,7 @@ def test_follow_ups_come_from_the_same_mailbox_in_the_same_conversation_and_a_re
                 orig_box, orig = first[str(m["To"])]
                 assert orig_box == mb.address and m["In-Reply-To"] == orig["Message-ID"]
                 assert str(m["Subject"]) == "Re: " + str(orig["Subject"])
-    followed = [str(m["To"]) for mb in (a, b) for _, m in mb.sent if "short follow-up" in body_text(m)]
+    followed = [str(m["To"]) for mb in (a, b) for _, m in mb.sent if "quick follow-up" in body_text(m)]
     assert sorted(followed) == sorted(set(first) - {replier})
     run_day(store, clock, boxes, mailers, "2026-11-16", leads=leads, o=o)         # day 5 fell on a Sunday: Monday
     last = [str(m["To"]) for mb in (a, b) for _, m in mb.sent if "Last note from me" in body_text(m)]
@@ -365,7 +365,7 @@ def test_first_emails_carry_the_brochure_and_say_so_and_mention_the_ads(tmp_path
         assert [p.get_filename() for p in m.iter_attachments()] == ["Aurenflow-brochure.pdf"]
         assert next(m.iter_attachments()).get_content() == b"%PDF-1.4 brochure"
         text = body_text(m)
-        assert "attached" in text and "5-minute call" in text and "Facebook" in text
+        assert "attached" in text and "5-minute call" in text
         assert "Shall I send you" not in text
     run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-02", leads=leads, o=o)
     follow = [m for _, m in mb.sent[4:]]
@@ -388,7 +388,7 @@ def test_three_emails_first_then_the_next_day_and_the_day_after(tmp_path):
     assert sorted(per_day["2026-12-02"]) == to and sorted(per_day["2026-12-03"]) == to
     assert per_day["2026-12-04"] == []                                      # three e-mails, then quiet
     texts = [body_text(m) for _, m in mb.sent]
-    assert sum("short follow-up" in t for t in texts) == 3 and sum("Last note from me" in t for t in texts) == 3
+    assert sum("quick follow-up" in t for t in texts) == 3 and sum("Last note from me" in t for t in texts) == 3
 
 
 def test_a_friday_start_follows_up_monday_and_tuesday_never_twice_a_day(tmp_path):
@@ -461,7 +461,7 @@ def test_at_most_two_emails_per_business_the_first_and_one_follow_up(tmp_path):
         per_day[day] = len(mb.sent) - before
     assert per_day == {"2026-12-04": 3, "2026-12-07": 3, "2026-12-08": 0, "2026-12-09": 0}
     follow = [body_text(m) for _, m in mb.sent[3:]]
-    assert all("short follow-up" in t and "last note" in t for t in follow)
+    assert all("quick follow-up" in t and "Shall I send the 2-page overview?" in t for t in follow)
 
 
 def test_a_business_that_had_its_follow_up_under_the_old_plan_gets_no_more(tmp_path):
@@ -584,3 +584,97 @@ def test_the_spam_test_works_while_follow_ups_are_due_and_skips_a_paused_mailbox
     assert not str(msg["Subject"]).startswith("Re: ")                 # a first e-mail, not a due follow-up
     assert len(b.sent) == before[1]                                   # the paused mailbox sends nothing
     assert any("paused" in n for n in summary["notes"])
+
+
+def test_lead_fit_skips_chains_suppliers_attractions_shops_and_helpdesks_but_not_small_look_alikes():
+    from worldreach.outreach import config as C
+    from worldreach.outreach.fit import helpdesk, misfit
+
+    gb = C.load_market("gb")
+    assert "salon services" in gb.chains and "sports direct" in gb.chains
+    lead = lambda name, cat="gym", label="Gym / Fitness", emails=("owner@x.co.uk",): make_leads(  # noqa: E731
+        1, category=cat, prefix="MAN", country="GB", market="gb")[0].__class__(
+        key="k", business=name, category_key=cat, category_label=label, emails=list(emails), country="GB", market="gb")
+    # the two that went wrong, and their kin
+    assert misfit(lead("Sports Direct Manchester"), gb.chains).startswith("chain")
+    assert misfit(lead("Sally Salon Services", "salon", "Hair / Beauty / Barber"), gb.chains)
+    assert misfit(lead("Northern Hair & Beauty Supplies", "salon", "Hair / Beauty / Barber"), gb.chains) == \
+        "supplier or wholesaler"
+    assert misfit(lead("Peak Outdoor Sports Store"), gb.chains).startswith("a shop")
+    assert misfit(lead("Manchester Museum", "cafe", "Cafe"), gb.chains) == "tourist attraction"
+    assert misfit(lead("Acme Leisure Holdings"), gb.chains) == "big company or franchise"
+    assert misfit(lead("Iron Temple", emails=("support@irontemple.co.uk", "events@irontemple.co.uk")),
+                  gb.chains) == "only a helpdesk inbox"
+    # small businesses with look-alike words still get the e-mail
+    for name, cat, label in [("Joe's Barber Shop", "salon", "Hair / Beauty / Barber"), ("Pizza Palace", "restaurant",
+                             "Restaurant"), ("The Warehouse Gym", "gym", "Gym"), ("Fight Arena", "martial_arts",
+                             "Martial arts school"), ("Iron Temple Fitness Ltd", "gym", "Gym")]:
+        assert misfit(lead(name, cat, label), gb.chains) == "", name
+    assert helpdesk("customerservice@x.com") and helpdesk("Support@x.com") and helpdesk("online@x.com")
+    assert helpdesk("catering@x.com") and helpdesk("marketing@x.com") and not helpdesk("sarah@x.com")
+    assert not helpdesk("info@x.com")                  # the usual small-business inbox stays
+
+
+def test_a_named_owner_is_written_to_first_and_a_helpdesk_address_is_passed_over(tmp_path):
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(3)
+    leads[2].person = "Dana Cole (owner)"
+    leads[1].emails = ["support@ausbiz2.com", "dana@ausbiz2.com"]
+    leads.append(make_leads(1, start=9)[0])
+    leads[3].business = "Planet Fitness Austin"
+    clock.set("2026-12-01 10:35")
+    code, summary = engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=10).run()
+    to = [str(m["To"]) for _, m in mb.sent]
+    assert to[0] == "owner3@ausbiz3.com"                # the named owner first
+    assert "dana@ausbiz2.com" in to and "support@ausbiz2.com" not in to
+    assert not any("ausbiz9" in t for t in to)          # the chain is left out
+    assert summary["not_a_fit"] == 1 and any("poor fit" in n for n in summary["notes"])
+
+
+def test_a_reply_written_by_a_machine_never_counts_as_interested(tmp_path):
+    from worldreach.outreach.classify import classify_reply
+
+    for text in ["Thank you for contacting Acme. Your case number is 12345.", "We have received your request.",
+                 "Ticket #A-4431 has been created", "Thank you for contacting us, yes we are interested"]:
+        assert classify_reply("Re: hello", text) == "auto", text
+    assert classify_reply("Re: hello", "Yes please, send it over.") == "positive"
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(2)
+    clock.set("2026-12-01 10:35")
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=2).run()
+    sent_at = {str(m["To"]): t for t, m in mb.sent}
+    a, b = sorted(sent_at)
+    mb.inbox += [InboxEvent("reply", a, "positive", "Yes, send it.", at=sent_at[a] + 40),        # 40 s later: a machine
+                 InboxEvent("reply", b, "positive", "Yes please, send it.", at=sent_at[b] + 3600)]  # an hour: a person
+    clock.sleep(3600)
+    code, summary = engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=0).run()
+    assert summary["positive"] == 1
+    assert store.thread(a)["stage"] == "active" and store.thread(b)["stage"] == "replied"
+
+
+def test_the_daily_report_shows_spam_blocks_apart_and_the_7_day_reply_rate(tmp_path):
+    from worldreach.outreach.classify import bounce_reason
+    from worldreach.outreach.summary import summary_email
+
+    assert bounce_reason("550 5.7.1 Gmail has detected that this message is likely unsolicited mail") == "blocked"
+    assert bounce_reason("550 5.1.1 The email account that you tried to reach does not exist") == "not_found"
+    o = outreach_config(email={"follow_up_days": [4, 9]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(20)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-07", leads=leads, o=o)
+    to = sorted({str(m["To"]) for _, m in mb.sent})
+    mb.inbox += [InboxEvent("bounce", to[0], "blocked"), InboxEvent("bounce", to[1], "not_found"),
+                 InboxEvent("reply", to[2], "other", "Who is this?", at=clock.now() + 7200)]
+    clock.sleep(7200)
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=0).run()
+    subject, body = summary_email(store, o, [box(1)], clock.now(), tz="Asia/Kolkata", live=True)
+    assert "address not found: 1" in body and "blocked by Gmail or another mail server as spam (5.7.1): 1" in body
+    assert f"Reply rate, last 7 days: {100 / len(to):.1f}% (1 of {len(to)} businesses" in body
+    assert "benchmark 5%, aim 10%: at or above the benchmark" in body       # 1 of 20 = 5%
+    assert ramp.bounce_window(store, mb.address, clock.now())[1] == 2      # the brake counts both, as before

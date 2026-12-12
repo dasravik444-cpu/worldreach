@@ -174,5 +174,6 @@ class Store:
                            (mailbox.lower(), since), 0)
 
     def bounced_since(self, mailbox: str, since: float) -> int:
-        return self.scalar("SELECT COUNT(*) FROM sends WHERE mailbox=? AND sent_at>=? AND status IN ('invalid','bounced')",
+        return self.scalar("SELECT COUNT(*) FROM sends WHERE mailbox=? AND sent_at>=? "
+                           "AND status IN ('invalid','bounced','blocked')",
                            (mailbox.lower(), since), 0)

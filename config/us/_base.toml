@@ -23,6 +23,8 @@ exclude_closed = true
 allow_unmatched_categories = false
 # Chains and franchises decide centrally - poor leads. (Brands the open data knows are also skipped automatically.)
 exclude_chains = [
+  "dick's sporting", "academy sports", "big 5 sporting", "rei co-op", "sally beauty", "cosmoprof", "salon centric",
+  "salons by jc", "sola salon", "phenix salon", "my salon suite",
   "roto-rooter", "mr. rooter", "mr rooter", "servpro", "servicemaster", "molly maid", "merry maids", "the maids",
   "two men and a truck", "terminix", "orkin", "truegreen", "trugreen", "aire serv", "one hour heating", "benjamin franklin plumbing",
   "mr. electric", "re/max", "remax", "keller williams", "coldwell banker", "century 21", "berkshire hathaway",

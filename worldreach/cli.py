@@ -605,7 +605,7 @@ def report_data(store, days: int, tz: str, now: float) -> dict:
         d = per_day.setdefault(r["day"], blank())
         if r["status"] in ("sent", "invalid") and r["step"] >= 1:
             d["first" if r["step"] == 1 else "followup"] += 1
-        if r["status"] in ("invalid", "bounced"):
+        if r["status"] in ("invalid", "bounced", "blocked"):
             d["bounced"] += 1
     names = {r["email"]: r for r in store.q("SELECT email, business, lead_id, mailbox, auto_replied FROM threads")}
     replies = []

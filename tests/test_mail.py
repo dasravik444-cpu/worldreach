@@ -127,7 +127,7 @@ def test_imap_scan_reads_only_what_concerns_us_and_starts_from_now():
     events, cursor = mb.scan(known_emails={"owner@biz.com", "gone@biz.com", "owner@biz3.com", "first@biz2.com"},
                              known_msgids={"<m1@gmail.com>": "first@biz2.com"}, cursor=cursor)
     got = {(e.kind, e.email, e.reply_kind) for e in events}
-    assert got == {("reply", "owner@biz.com", "positive"), ("bounce", "gone@biz.com", ""),
+    assert got == {("reply", "owner@biz.com", "positive"), ("bounce", "gone@biz.com", "not_found"),
                    ("reply", "first@biz2.com", "negative"), ("reply", "owner@biz3.com", "auto")}
     assert next(e for e in events if e.email == "owner@biz.com").text == "Yes please, send it."
     assert cursor["uid"] == 10
@@ -228,7 +228,7 @@ def test_outlook_signs_in_with_a_code_sends_through_a_draft_and_reads_replies(tm
                              when="2027-02-01T17:00:00Z")]
     events, cursor = mb.scan(known_emails={"owner@biz.com", "gone@biz.com"}, known_msgids={}, cursor=cursor)
     assert {(e.kind, e.email, e.reply_kind) for e in events} == {("reply", "owner@biz.com", "positive"),
-                                                                 ("bounce", "gone@biz.com", "")}
+                                                                 ("bounce", "gone@biz.com", "not_found")}
     assert cursor == {"since": "2027-02-01T17:00:00Z"}
     # an expired sign-in asks for a new one, plainly
     g.refresh_ok = False

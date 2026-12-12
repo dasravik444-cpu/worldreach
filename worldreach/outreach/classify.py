@@ -30,7 +30,10 @@ AUTO_TEXT = re.compile(           # strong: only machines write this
     r"\s+your\s+(experience|interaction)|your\s+opinion\s+matters|(customer|guest)\s+(satisfaction|feedback)\s+survey|csat"
     r"|(ticket|case|complaint|reference)\s*(id|no\.?|number|#)\s*[:#]?\s*\w*\d|your\s+(ticket|case|request|query)\s+"
     r"(has\s+been|is\s+being|was)\s+(created|registered|logged|received|raised)|out\s+of\s+(the\s+)?office"
-    r"|on\s+leave\s+(till|until|from))", re.I)
+    r"|on\s+leave\s+(till|until|from)"
+    # the owner's list (relaunch, 11 Dec 2026): these always mean a machine, whatever else the message says
+    r"|\b(ticket|case)\s+(number|no\.?|id|#)|we\s+have\s+received\s+your\s+(request|e-?mail|mail|message|enquiry|"
+    r"inquiry|query)|thank\s+you\s+for\s+contacting)", re.I)
 AUTO_WEAK = re.compile(           # weak: a machine's usual words, but a polite person may write them too
     r"(thank\s+you\s+for\s+(writing|contacting|reaching\s+out|getting\s+in\s+touch|your\s+(e-?mail|mail|message|enquiry|"
     r"inquiry|query|request))|we\s+(have\s+)?received\s+your|(shall|will)\s+(get\s+back|revert|respond)\s+(to\s+you\s+)?"
@@ -106,6 +109,18 @@ def classify_reply(subject: str, body: str, headers: dict | None = None) -> str:
 
 def is_bounce(from_addr: str, subject: str) -> bool:
     return bool(BOUNCE_FROM.search(from_addr or "")) or bool(BOUNCE_SUBJECT.search(subject or ""))
+
+
+NOT_FOUND = re.compile(r"\b5\.1\.\d+\b|does\s+not\s+exist|no\s+such\s+(user|mailbox)|user\s+unknown|address\s+not\s+found"
+                       r"|mailbox\s+(unavailable|not\s+found)|unknown\s+(user|recipient)|invalid\s+recipient", re.I)
+BLOCKED = re.compile(r"\b5\.7\.\d+\b|\bblocked\b|unsolicited|\bspam\b|\bpolicy\b|rejected\s+for\s+policy", re.I)
+
+
+def bounce_reason(body: str) -> str:
+    """"blocked" when the receiving server refused the message itself (5.7.x, spam, policy - "blocked by Gmail"),
+    "not_found" when the address does not exist; the daily report shows them apart."""
+    text = body or ""
+    return "blocked" if BLOCKED.search(text) and not NOT_FOUND.search(text) else "not_found"
 
 
 def bounced_addresses(headers: dict, body: str, known: set[str]) -> set[str]:

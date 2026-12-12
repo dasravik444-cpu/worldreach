@@ -18,5 +18,9 @@ commands to type, one per line, and say what each does. They want straight answe
 - Changed by the owner (1 Dec 2026): at most 2 e-mails per business (one follow-up, the next working day); the
   brochure PDF on every first e-mail; online ads (Google, Facebook, Instagram, WhatsApp) offered; more kinds of
   business (home services, shops, events, schools, real estate, leisure); a watchdog e-mail when the robot stops.
+- Relaunch approved by the owner (11 Dec 2026): first e-mail WITHOUT the PDF, under 90 words, one offer, ending
+  "Shall I send the 2-page overview?"; follow-ups on day 4 and day 9; skip chains, suppliers, attractions and
+  helpdesk inboxes; automatic replies never count as positive. Volume is ON HOLD: do not change any daily limit,
+  ramp, warm-up or brake until the owner decides.
 - The owner's decision (1 Dec 2026): exactly TWO Gmail mailboxes for outreach (mailboxes 1 and 2), no third one.
   Don't suggest adding more mailboxes.

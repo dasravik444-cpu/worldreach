@@ -16,18 +16,22 @@ KINDS = ("positive", "other", "negative")
 
 def summary_data(store, start: float, end: float) -> dict:
     """Counts of one time window, from the outreach memory (data/outreach.sqlite)."""
-    d = {"first": 0, "followup": 0, "bounced": 0, "positive": 0, "other": 0, "negative": 0, "per_box": {},
-         "hot": []}
-    for r in store.q("SELECT mailbox, step, status FROM sends WHERE sent_at >= ? AND sent_at < ?", (start, end)):
+    d = {"first": 0, "followup": 0, "bounced": 0, "not_found": 0, "blocked": 0, "positive": 0, "other": 0,
+         "negative": 0, "per_box": {}, "hot": []}
+    for r in store.q("SELECT mailbox, step, status FROM sends WHERE sent_at >= ? AND sent_at <= ?", (start, end)):
         box = d["per_box"].setdefault((r["mailbox"] or "").lower(), {"sent": 0, "bounced": 0})
         if r["status"] in ("sent", "invalid") and r["step"] >= 1:
             d["first" if r["step"] == 1 else "followup"] += 1
             box["sent"] += 1
-        if r["status"] in ("invalid", "bounced"):
+        if r["status"] in ("invalid", "bounced", "blocked"):
             d["bounced"] += 1
             box["bounced"] += 1
+            d["blocked" if r["status"] == "blocked" else "not_found"] += 1
+    # a message the mail server refused as spam while sending (it pauses the mailbox; ramp.on_blocked)
+    d["blocked"] += store.q("SELECT COUNT(*) AS n FROM events WHERE kind='pause' AND at >= ? AND at <= ? "
+                            "AND detail LIKE '%blocked a message as spam%'", (start, end))[0]["n"]
     names = {r["email"]: r for r in store.q("SELECT email, business, lead_id FROM threads")}
-    for r in store.q("SELECT email, kind, snippet, received_at FROM replies WHERE received_at >= ? AND received_at < ? "
+    for r in store.q("SELECT email, kind, snippet, received_at FROM replies WHERE received_at >= ? AND received_at <= ? "
                      "ORDER BY received_at", (start, end)):
         if r["kind"] not in KINDS:
             continue                        # out-of-office answers are no replies
@@ -54,6 +58,20 @@ def totals(store) -> dict:
     return t
 
 
+def reply_rate_7d(store, now: float) -> tuple[int, int]:
+    """(businesses that replied in person, businesses first written to) over the last 7 days. Automatic answers are
+    not stored as replies, so they never count."""
+    since = now - 7 * 86400
+    written = store.q("SELECT COUNT(DISTINCT email) AS n FROM sends WHERE step=1 AND status IN ('sent','invalid') "
+                      "AND sent_at >= ?", (since,))[0]["n"]
+    replied = store.q("SELECT COUNT(DISTINCT email) AS n FROM replies WHERE kind IN ('positive','other','negative') "
+                      "AND received_at >= ?", (since,))[0]["n"]
+    return replied, written
+
+
+BENCHMARK, AIM = 5.0, 10.0      # reply rate per robot, in % (the owner, 11 Dec 2026)
+
+
 def pct(part: int, whole: int) -> str:
     return f" ({100 * part / whole:.0f}%)" if whole else ""
 
@@ -73,10 +91,18 @@ def summary_email(store, o: dict, boxes: list, now: float, *, tz: str, live: boo
     lines += [f"E-mails sent:        {d['sent']}  (first e-mails {d['first']}, follow-ups {d['followup']})",
               f"Delivered:           {d['delivered']}{pct(d['delivered'], d['sent'])}  (sent and not bounced)",
               f"Bounced:             {d['bounced']}{pct(d['bounced'], d['sent'])}",
+              f"  address not found: {d['not_found']}",
+              f"  blocked by Gmail or another mail server as spam (5.7.1): {d['blocked']}",
               f"Replies:             {d['replies']}",
               f"Positive replies:    {d['positive']}  (interested)",
               f"Other replies:       {d['other']}  (questions - read and answer)",
               f"Not interested:      {d['negative']}  (removed, nothing to do)", ""]
+    replied, written = reply_rate_7d(store, now)
+    rate = 100 * replied / written if written else 0.0
+    verdict = ("at or above the aim" if rate >= AIM else "at or above the benchmark" if rate >= BENCHMARK
+               else "below the benchmark")
+    lines += [f"Reply rate, last 7 days: {rate:.1f}% ({replied} of {written} businesses written to) - "
+              f"benchmark {BENCHMARK:.0f}%, aim {AIM:.0f}%: {verdict}", ""]
     if d["hot"]:
         lines.append("Answer these today, from the mailbox they wrote to:")
         for h in d["hot"]:

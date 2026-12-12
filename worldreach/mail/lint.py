@@ -20,7 +20,7 @@ TRIGGERS = [
 URL = re.compile(r"(https?://|www\.)\S+|\b[\w-]+\.(com|net|org|io|co|ai|app|ly|me)(/\S*)?\b", re.I)
 EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 SHOUT = re.compile(r"\b[A-Z]{4,}\b")
-MAX_WORDS_FIRST, MAX_WORDS_FOLLOW_UP = 130, 90
+MAX_WORDS_FIRST, MAX_WORDS_FOLLOW_UP = 89, 90      # the first e-mail under 90 words (relaunch, 11 Dec 2026)
 MAX_SUBJECT_CHARS = 60
 
 

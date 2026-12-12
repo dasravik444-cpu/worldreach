@@ -14,12 +14,12 @@ import socket
 import ssl
 from email import policy
 from email.message import EmailMessage
-from email.utils import parseaddr
+from email.utils import parseaddr, parsedate_to_datetime
 
-from ..outreach.classify import bounced_addresses, classify_reply, is_bounce, new_text
+from ..outreach.classify import bounce_reason, bounced_addresses, classify_reply, is_bounce, new_text
 from .base import InboxEvent, Mailbox, SendResult, classify_smtp_error, txt
 
-HEADER_FIELDS = "FROM SUBJECT IN-REPLY-TO REFERENCES X-FAILED-RECIPIENTS AUTO-SUBMITTED X-AUTOREPLY PRECEDENCE"
+HEADER_FIELDS = "FROM SUBJECT DATE IN-REPLY-TO REFERENCES X-FAILED-RECIPIENTS AUTO-SUBMITTED X-AUTOREPLY PRECEDENCE"
 MAX_BODY_BYTES = 3_000_000
 
 
@@ -57,6 +57,14 @@ def message_text(msg) -> str:
     if part.get_content_type() == "text/html":
         text = strip_html(text)
     return text
+
+
+def sent_time(date_header: str) -> float:
+    """When the reply was written (its Date header), 0 when unknown: a reply within 2 minutes of ours is a machine."""
+    try:
+        return parsedate_to_datetime(date_header).timestamp() if date_header else 0.0
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return 0.0
 
 
 def strip_html(text: str) -> str:
@@ -215,7 +223,8 @@ class SmtpMailbox(Mailbox):
             hits = bounced_addresses(h, body, known_emails)
             if not hits and thread_email:
                 hits = {thread_email}
-            return [InboxEvent("bounce", e, ref=str(uid)) for e in sorted(hits)]
+            why = bounce_reason(body)
+            return [InboxEvent("bounce", e, reply_kind=why, ref=str(uid)) for e in sorted(hits)]
         # every header of the message (helpdesk systems mark theirs), not only the few read to find it
         kind = classify_reply(subject, body, {**{k.lower(): str(v) for k, v in msg.items()}, **h})
-        return [InboxEvent("reply", thread_email, kind, new_text(body), str(uid))]
+        return [InboxEvent("reply", thread_email, kind, new_text(body), str(uid), at=sent_time(h.get("date", "")))]

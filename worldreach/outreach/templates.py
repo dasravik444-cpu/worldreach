@@ -25,178 +25,151 @@ from leadgen.country import PACKS
 
 # ----------------------------------------------------------------------------------------------- per business type
 GROUPS: dict[str, dict] = {
+    # Relaunch (Ravik, 11 Dec 2026): one offer per e-mail - bringing customers back ("retention") or ads - in under
+    # 90 words. "math" is the new fact of follow-up 1, "fact" the new fact of follow-up 2.
     "fitness": {
-        "audience": "gyms and studios", "people": "members", "topic": "winning back past members",
+        "audience": "gyms and studios", "people": "members", "topic": "winning back past members", "offer": "retention",
         "subjects": ["past members of {business}", "{business}: members who stopped coming",
                      "a question about {business}"],
-        "pain": ["Most gyms and studios have a list of members who quietly stopped coming, and nobody has the time to "
-                 "write to each of them.",
-                 "Every studio has members who meant to come back and never did, and a failed payment often ends a "
-                 "membership without anyone noticing."],
-        "what": "We do that follow-up for you: a short, friendly message series to past members, polite reminders "
-                "when a payment fails, and a Google review request to members who are happy. It runs from your own "
-                "member list, and there is nothing to install.",
-        "math": "if {business} has 300 past members and only 5 in 100 come back, that is 15 memberships from people "
-                "who already know you",
+        "pain": ["Most gyms have a list of members who quietly stopped coming.",
+                 "Every studio has members who meant to come back and never did."],
+        "what": "We write to them for you, a few friendly messages from your own member list, and some come back.",
+        "math": "if {business} has 300 past members and only 5 in 100 return, that is 15 memberships",
+        "fact": "It runs from the member list you already have: nothing to install, and you approve every message "
+                "before it goes out.",
     },
     "martial": {
         "audience": "martial arts schools", "people": "students", "topic": "bringing back past students",
+        "offer": "retention",
         "subjects": ["past students of {business}", "{business}: students who stopped training",
                      "a question about {business}"],
-        "pain": ["Most schools have a list of students who stopped training after a few months, and parents who "
-                 "meant to renew and forgot.",
-                 "Every school loses students between belts, and unpaid fees are awkward to chase in person."],
-        "what": "We do that follow-up for you: a friendly message series to past students and their parents, polite "
-                "reminders for unpaid fees, and a Google review request to happy families. It runs from your own "
-                "student list, and there is nothing to install.",
+        "pain": ["Most schools have students who stopped after a few months, and parents who meant to renew.",
+                 "Every school loses students between belts."],
+        "what": "We write to them and their parents for you, a few friendly messages from your own list.",
         "math": "if {business} has 200 past students and only 5 in 100 return, that is 10 students back on the mat",
+        "fact": "It runs from your own student list: nothing to install, and you approve every message first.",
     },
     "salon": {
-        "audience": "salons and spas", "people": "clients", "topic": "bringing back clients who are overdue",
+        "audience": "salons and spas", "people": "clients", "topic": "bringing back overdue clients",
+        "offer": "retention",
         "subjects": ["clients of {business} who are overdue", "{business}: empty chairs", "a question about {business}"],
-        "pain": ["Most salons have clients who were happy, meant to rebook and simply never got round to it.",
-                 "A client who is two weeks overdue rarely calls; usually it only takes one friendly reminder."],
-        "what": "We send that reminder for you: a short message when a client is due for the next visit, a friendly "
-                "series to the ones who have not been in for months, and a Google review request after a good "
-                "appointment. It runs from your own client list, and there is nothing to install.",
+        "pain": ["Most salons have happy clients who simply never got round to rebooking.",
+                 "A client who is two weeks overdue rarely calls first."],
+        "what": "We send them a friendly reminder for you, from your own client list, when they are due.",
         "math": "if {business} has 400 clients who have not been in for three months and 8 in 100 rebook, that is 32 "
-                "appointments from people who already like you",
+                "appointments",
+        "fact": "It runs from your own booking list: nothing to install, and you approve every message first.",
     },
     "food": {
         "audience": "restaurants and cafes", "people": "guests", "topic": "bringing past guests back",
+        "offer": "retention",
         "subjects": ["past guests of {business}", "{business}: guests who came once", "a question about {business}"],
-        "pain": ["Most restaurants have hundreds of guests in their booking and ordering lists who came once, liked "
-                 "it, and were never invited back.",
-                 "A first visit is the expensive one to win; the second usually only needs an invitation."],
-        "what": "We send that invitation for you: a friendly note to guests who have not been back in a while, a "
-                "thank-you with a Google review request after a visit, and a reminder before the dates that matter "
-                "to you. It runs from the guest list you already have, and there is nothing to install.",
-        "math": "if {business} has 1,000 past guests on its lists and 4 in 100 book again, that is 40 tables from "
-                "people who already know the food",
+        "pain": ["Most restaurants have guests who came once, liked it, and were never invited back.",
+                 "A first visit is the expensive one; the second usually only needs an invitation."],
+        "what": "We send that invitation for you, from the guest list you already have.",
+        "math": "if {business} has 1,000 past guests on its lists and 4 in 100 book again, that is 40 tables",
+        "fact": "It runs from your booking or ordering list: nothing to install, and you approve every message first.",
     },
     "hotel": {
-        "audience": "hotels and guesthouses", "people": "guests", "topic": "direct rebookings and reviews",
+        "audience": "hotels and guesthouses", "people": "guests", "topic": "direct rebookings from past guests",
+        "offer": "retention",
         "subjects": ["past guests of {business}", "{business}: direct bookings from past guests",
                      "a question about {business}"],
-        "pain": ["Most guests who enjoyed their stay would come back or leave a review, but once they have checked "
-                 "out nobody writes to them.",
-                 "Past guests are the cheapest bookings a hotel can get, and they usually return through a booking "
-                 "site that takes its commission."],
-        "what": "We do that follow-up for you: a thank-you with a Google review request after checkout, and an "
-                "invitation to past guests to book direct for their next stay. It runs from your own guest list, "
-                "and there is nothing to install.",
+        "pain": ["Once guests check out, nobody writes to them, and many return through a booking site that takes "
+                 "a commission."],
+        "what": "We invite your past guests to book direct, from your own guest list.",
         "math": "if {business} writes to 500 past guests and 3 in 100 book direct, that is 15 stays without a "
                 "booking-site commission",
+        "fact": "It runs from your own guest list: nothing to install, and you approve every message first.",
     },
     "pets": {
-        "audience": "groomers and pet services", "people": "clients", "topic": "rebooking clients who are overdue",
+        "audience": "groomers and pet services", "people": "clients", "topic": "rebooking overdue clients",
+        "offer": "retention",
         "subjects": ["clients of {business} who are overdue", "{business}: rebooking reminders",
                      "a question about {business}"],
-        "pain": ["Most pet owners mean to rebook every six weeks and remember after ten.",
-                 "Owners who were happy rarely leave a review or rebook on time unless someone reminds them."],
-        "what": "We send that reminder for you: a short message when a pet is due again, a friendly series to "
-                "clients who have not been back, and a Google review request after a visit. It runs from your own "
-                "client list, and there is nothing to install.",
+        "pain": ["Most pet owners mean to rebook every six weeks and remember after ten."],
+        "what": "We send them a friendly reminder for you when their pet is due, from your own client list.",
         "math": "if {business} has 300 clients who are overdue and 10 in 100 rebook, that is 30 appointments",
+        "fact": "It runs from your own client list: nothing to install, and you approve every message first.",
     },
     "auto": {
-        "audience": "garages and detailers", "people": "customers", "topic": "service reminders and reviews",
+        "audience": "garages and detailers", "people": "customers", "topic": "service reminders",
+        "offer": "retention",
         "subjects": ["customers of {business} who are due", "{business}: service reminders",
                      "a question about {business}"],
-        "pain": ["Most drivers forget when the next service is due, and go wherever is nearest on the day they "
-                 "remember.",
-                 "Customers are happiest on the day they collect the car, and almost nobody asks them for a review "
-                 "then."],
-        "what": "We do that follow-up for you: a reminder when a customer is due again, a friendly note to the ones "
-                "who have not been back in a year, and a Google review request after each job. It runs from your "
-                "own customer list, and there is nothing to install.",
+        "pain": ["Most drivers forget when the next service is due and go wherever is nearest."],
+        "what": "We remind your past customers for you when they are due, from your own customer list.",
         "math": "if {business} has 600 customers who are due and 5 in 100 book, that is 30 jobs",
+        "fact": "It runs from your own customer list: nothing to install, and you approve every message first.",
     },
     "home": {
-        "audience": "home service businesses", "people": "customers", "topic": "repeat jobs and new customers",
-        "subjects": ["past customers of {business}", "{business}: repeat jobs", "a question about {business}"],
-        "pain": ["Most homeowners forget who fixed things for them last year, and call whoever shows up first on "
-                 "Google next time.",
-                 "A happy customer is the best source of the next job, but almost nobody asks them for a review or "
-                 "reminds them when the next service is due."],
-        "what": "We do that follow-up for you: a reminder when a customer is due for the next service, a Google review "
-                "request after each job, and a friendly note to past customers. It runs from your own customer "
-                "list, and there is nothing to install.",
-        "math": "if {business} has 400 past customers and 5 in 100 book again, that is 20 jobs from people who "
-                "already trust you",
+        "audience": "home service businesses", "people": "customers", "topic": "more local enquiries from ads",
+        "offer": "ads",
+        "subjects": ["new enquiries for {business}", "{business}: local search ads", "a question about {business}"],
+        "pain": ["When a pipe bursts or the heating fails, people call whoever comes up first on Google."],
+        "what": "We run Google and Facebook ads for you, shown only to people nearby who need your service now.",
+        "math": "on average about 8 in 100 people who click a local search ad get in touch",
+        "fact": "You choose the budget and approve every ad, and each month you see what it cost and how many people "
+                "got in touch.",
     },
     "retail": {
         "audience": "local shops", "people": "customers", "topic": "bringing past customers back to the shop",
+        "offer": "retention",
         "subjects": ["past customers of {business}", "{business}: customers who came once",
                      "a question about {business}"],
-        "pain": ["Most shops have customers who bought once, loved it, and were never invited back.",
-                 "A customer who has bought before is far easier to win than a new one; they usually only need a "
-                 "reason to come back."],
-        "what": "We do that follow-up for you: a friendly note to past customers before the dates that matter, a "
-                "thank-you with a Google review request after a purchase, and a welcome back to the ones who "
-                "drifted away. It runs from your own customer list, and there is nothing to install.",
-        "math": "if {business} has 800 past customers and 4 in 100 come back, that is 32 sales from people who "
-                "already know you",
+        "pain": ["Most shops have customers who bought once, loved it, and were never invited back."],
+        "what": "We invite them back for you before the dates that matter, from your own customer list.",
+        "math": "if {business} has 800 past customers and 4 in 100 come back, that is 32 sales",
+        "fact": "It runs from your own customer list: nothing to install, and you approve every message first.",
     },
     "events": {
-        "audience": "photographers and event venues", "people": "clients", "topic": "reviews and referrals",
-        "subjects": ["past clients of {business}", "{business}: reviews and referrals", "a question about {business}"],
-        "pain": ["Most of your next bookings come from past clients and their friends, but once the event is over "
-                 "nobody writes to them.",
-                 "Clients are happiest right after their day, and almost nobody asks them for a review then."],
-        "what": "We do that follow-up for you: a thank-you with a Google review request after each event, an "
-                "anniversary note, and a friendly ask for referrals. It runs from your own client list, and there "
-                "is nothing to install.",
+        "audience": "photographers and event venues", "people": "clients", "topic": "referrals from past clients",
+        "offer": "retention",
+        "subjects": ["past clients of {business}", "{business}: referrals from past clients",
+                     "a question about {business}"],
+        "pain": ["Most of your next bookings come from past clients and their friends, but nobody writes to them "
+                 "after the event."],
+        "what": "We stay in touch with them for you and ask, kindly, for a referral.",
         "math": "if {business} writes to 300 past clients and 3 in 100 send a friend, that is 9 bookings",
+        "fact": "It runs from your own client list: nothing to install, and you approve every message first.",
     },
     "learning": {
         "audience": "schools and tutors", "people": "students", "topic": "bringing past students back",
+        "offer": "retention",
         "subjects": ["past students of {business}", "{business}: students who stopped", "a question about {business}"],
-        "pain": ["Most schools have students who stopped after a term and meant to come back, and parents who "
-                 "forgot to re-enrol.",
-                 "A student who stopped is far easier to win back than a new one, but nobody has the time to write "
-                 "to each of them."],
-        "what": "We do that follow-up for you: a friendly note to past students and parents before each new term, "
-                "polite reminders for unpaid fees, and a Google review request to happy families. It runs from your "
-                "own student list, and there is nothing to install.",
+        "pain": ["Most schools have students who stopped after a term and parents who forgot to re-enrol."],
+        "what": "We write to them for you before each new term, from your own student list.",
         "math": "if {business} has 200 past students and 5 in 100 return, that is 10 students back",
+        "fact": "It runs from your own student list: nothing to install, and you approve every message first.",
     },
     "realestate": {
-        "audience": "real estate agents", "people": "clients", "topic": "staying in touch with past clients",
-        "subjects": ["past clients of {business}", "{business}: repeat clients and referrals",
-                     "a question about {business}"],
-        "pain": ["Most agents lose touch with clients after the sale, and the next sale or referral goes to "
-                 "whoever wrote to them last.",
-                 "Past clients are the best source of new listings, but staying in touch with each of them takes "
-                 "time nobody has."],
-        "what": "We do that follow-up for you: a friendly check-in with past clients through the year, a Google "
-                "review request after each sale, and a polite ask for referrals. It runs from your own client "
-                "list, and there is nothing to install.",
-        "math": "if {business} keeps in touch with 300 past clients and 2 in 100 refer a friend, that is 6 new "
-                "clients",
+        "audience": "real estate agents", "people": "clients", "topic": "more local leads from ads",
+        "offer": "ads",
+        "subjects": ["new leads for {business}", "{business}: sellers nearby", "a question about {business}"],
+        "pain": ["Most homeowners who plan to sell look online long before they call an agent."],
+        "what": "We run Google and Facebook ads for you, shown only to homeowners in your area.",
+        "math": "on average about 8 in 100 people who click a local search ad get in touch",
+        "fact": "You choose the budget and approve every ad, and each month you see what it cost and how many people "
+                "got in touch.",
     },
     "leisure": {
         "audience": "leisure venues", "people": "guests", "topic": "bringing past guests back",
+        "offer": "retention",
         "subjects": ["past guests of {business}", "{business}: guests who came once", "a question about {business}"],
-        "pain": ["Most guests had a great time, meant to come back with friends, and never did.",
-                 "Groups and birthdays come back every year, but only if someone reminds them."],
-        "what": "We send that reminder for you: a friendly invitation to past guests, a note before birthdays and "
-                "holidays, and a Google review request after a visit. It runs from your own booking list, and "
-                "there is nothing to install.",
+        "pain": ["Most guests had a great time, meant to come back with friends, and never did."],
+        "what": "We invite them back for you before birthdays and holidays, from your own booking list.",
         "math": "if {business} has 1,000 past guests and 3 in 100 book again, that is 30 bookings",
+        "fact": "It runs from your own booking list: nothing to install, and you approve every message first.",
     },
     "default": {
         "audience": "local businesses", "people": "customers", "topic": "bringing past customers back",
+        "offer": "retention",
         "subjects": ["past customers of {business}", "{business}: customers who came once",
                      "a question about {business}"],
-        "pain": ["Most local businesses have a list of customers who were happy and simply never came back, and "
-                 "nobody has the time to write to each of them.",
-                 "Winning a new customer is expensive; a past customer usually only needs a friendly reminder."],
-        "what": "We do that follow-up for you: a friendly message series to past customers, a reminder when someone "
-                "is due again, and a Google review request to the happy ones. It runs from your own customer list, "
-                "and there is nothing to install.",
-        "math": "if {business} has 500 past customers and 5 in 100 come back, that is 25 sales from people who "
-                "already know you",
+        "pain": ["Most local businesses have happy customers who simply never came back."],
+        "what": "We write to them for you, a few friendly messages from your own customer list.",
+        "math": "if {business} has 500 past customers and 5 in 100 come back, that is 25 sales",
+        "fact": "It runs from your own customer list: nothing to install, and you approve every message first.",
     },
 }
 
@@ -234,31 +207,23 @@ EN = {
 
 {pain} {what}
 
-{ads}
-
 {cta}
 
 {sender_first}
 {footer}""",
+    # Relaunch (11 Dec 2026): two follow-ups, each adding one new fact, each ending with the same easy question.
     "follow_ups": [
         """{greeting}
 
-A short follow-up on my note about {topic}. In plain numbers: {math}. We write the messages and you approve every word before anything goes out.
+A quick follow-up on my note about {topic}. In plain numbers: {math}.
 
-{cta2} If not, no problem: this is my last note.
+Shall I send the 2-page overview?
 
 {sender_first}
 {footer}""",
         """{greeting}
 
-Last note from me. If {topic} is not a priority for {business} right now, no problem at all, and I won't write again. If it is, reply "yes" and I'll send you the two-page overview.
-
-All the best,
-{sender_first}
-{footer}""",
-        """{greeting}
-
-I said I would not write again, so only this: the offer stands whenever {topic} becomes a priority for {business}. A one-word reply is enough.
+Last note from me. {fact} If it's worth a look for {business} this year, reply "yes" and I'll send the 2-page overview. If not, I won't write again.
 
 {sender_first}
 {footer}""",
@@ -294,9 +259,7 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
                     "{business} came up while I was looking at {audience} in {place}."],
     "intro_noplace": ["I came across {business} while looking at {audience}.",
                       "{business} came up while I was looking at {audience}."],
-    "cta": ['Would it be worth sending you a two-page overview? A one-word "yes" is enough.',
-            'Shall I send you a two-page overview of how it works? Just reply "yes".',
-            'Would a two-page overview be useful? A reply with "yes" is all it takes.'],
+    "cta": ["Shall I send the 2-page overview?"],
     "cta_attached": ['I have attached a two-page overview. Would a 5-minute call be worth it? A one-word "yes" is enough.',
                      'The two-page overview is attached. Shall we have a quick 5-minute call? Just reply "yes".',
                      'A two-page overview is attached. Would a 5-minute call be useful? A reply with "yes" is all it '
@@ -307,8 +270,7 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
     "ads": ["We can also run your Google, Facebook, Instagram or WhatsApp ads to bring in new customers.",
             "If you want new customers as well, we also run Google, Facebook, Instagram and WhatsApp ad campaigns.",
             "And for new customers, we can run your Google, Facebook, Instagram or WhatsApp ads too."],
-    "cta2": ['Shall I send the two-page overview? A "yes" is enough.',
-             'Would you like the two-page overview? Just reply "yes".'],
+    "cta2": ["Shall I send the 2-page overview?"],
     "greeting_named": ["Hi {first_name},"],
     "greeting_team": ["Hello,", "Hi there,", "Hello {business} team,"],
     # The end of every e-mail. US and Canadian law ask for the sender's postal address and a way to say no in every
@@ -335,7 +297,7 @@ The easiest next step is a 5-minute call.{booking_line} Just reply with a day an
 }
 LANGS = {"en": EN}
 
-PLACEHOLDERS = {"ads", "greeting", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
+PLACEHOLDERS = {"ads", "greeting", "intro", "pain", "what", "math", "fact", "topic", "cta", "cta2", "business", "first_name",
                 "first_name_or_there", "audience", "people", "place", "usp", "sender_name", "sender_first",
                 "sender_business", "sender_phone", "sender_address", "sender_website", "footer", "phone_line",
                 "address_line", "source_line", "booking_line", "whatsapp_line"}
@@ -407,13 +369,14 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     if s.get("booking_link"):
         ctx["booking_line"] = f" You can pick a time here: {s['booking_link']}"
     ctx["greeting"] = render(pick(t["greeting_named"] if first else t["greeting_team"], seed + "|g"), ctx)
-    if usp and 20 <= len(usp) <= 140:
+    if usp and 20 <= len(usp) <= 90:          # a longer line would take the e-mail over 90 words
         ctx["intro"] = render(pick(t["intro_usp"], seed + "|i"), ctx)
     else:
         ctx["intro"] = render(pick(t["intro_plain"] if place else t["intro_noplace"], seed + "|i"), ctx)
     ctx["pain"] = render(pick(g["pain"], seed + "|p"), ctx)
     ctx["what"] = render(g["what"], ctx)
     ctx["math"] = render(g["math"], ctx)
+    ctx["fact"] = render(g.get("fact") or GROUPS["default"]["fact"], ctx)
     attached = first_attachment(o)
     ctx["ads"] = render(pick(t["ads"], seed + "|a"), ctx)
     ctx["cta"] = render(pick(t["cta_attached" if attached else "cta"], seed + "|c"), ctx)
