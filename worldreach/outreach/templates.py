@@ -38,6 +38,18 @@ GROUPS: dict[str, dict] = {
         "fact": "It runs from the member list you already have: nothing to install, and you approve every message "
                 "before it goes out.",
     },
+    "sports": {
+        "audience": "sports clubs and venues", "people": "players", "topic": "bringing back past players",
+        "offer": "retention",
+        "subjects": ["past players at {business}", "{business}: players who stopped booking",
+                     "a question about {business}"],
+        "pain": ["Most clubs and venues have players who booked a few times, enjoyed it, and drifted away.",
+                 "Every club has members and teams who meant to renew and never did."],
+        "what": "We invite them back for you, a few friendly messages from your own booking list.",
+        "math": "if {business} has 400 past players and 5 in 100 book again, that is 20 bookings",
+        "fact": "It runs from your own booking or member list: nothing to install, and you approve every message "
+                "first.",
+    },
     "martial": {
         "audience": "martial arts schools", "people": "students", "topic": "bringing back past students",
         "offer": "retention",
@@ -175,6 +187,7 @@ GROUPS: dict[str, dict] = {
 
 # Our category keys (config/shared/categories.toml) -> the wording group.
 _GROUP_WORDS = {
+    "sports": ("sports_club", "football", "soccer", "tennis", "padel"),
     "martial": ("martial", "karate", "judo", "taekwondo", "jiu"),
     "fitness": ("gym", "fitness", "yoga", "pilates", "studio", "dance", "crossfit", "boxing", "climb", "swim"),
     "salon": ("salon", "barber", "beauty", "nail", "spa", "hair", "tattoo", "massage", "lash", "brow"),

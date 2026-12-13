@@ -289,6 +289,12 @@ ICONS = {
     "stethoscope": '<path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
     "wrench": '<path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7a4 4 0 0 0-2-2zM14.7 6.3 17 4"/>',
     "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    "ball": '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/><path d="M12 3v4.5M20.6 9.6'
+            'l-4.6.8M17.3 19.5l-2.8-4.4M6.7 19.5l2.8-4.4M3.4 9.6l4.6.8"/>',
+    "swim": '<circle cx="16.5" cy="6" r="2"/><path d="M4 13l5-4 3 3 3-1.5"/><path d="M2 17c2 0 2-1.5 4-1.5s2 1.5 4 1.5'
+            ' 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 20.5c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/>',
+    "bag": '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    "home": '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/>',
     "retarget": '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4.5h-4.5"/><circle cx="12" cy="12" r="3"/>',
     "target": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
     "form": '<rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/>',
@@ -437,6 +443,10 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .af2-head p {{ font-size: 10.6pt; color: {GREY}; margin-top: 7px; max-width: 6.6in; }}
 .steps.short .step .art {{ height: 1.05in; }}
 .with-ads .ind {{ padding: 7px 12px; }}
+.with-ads .inds.wide {{ grid-template-columns: repeat(4, 1fr); gap: 6px 8px; }}
+.with-ads .inds.wide .ind {{ padding: 6px 10px; font-size: 9.2pt; gap: 8px; }}
+.with-ads .inds.wide .ind .i {{ width: 28px; height: 28px; }}
+.more {{ font-size: 9.4pt; color: {GREY}; margin-top: 4px; }}
 .with-ads .cta {{ padding: 15px 28px; }}
 .groups {{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 0.16in; align-items: start; }}
 .groups .col {{ display: flex; flex-direction: column; gap: 12px; }}
@@ -451,7 +461,7 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .grp li em {{ font-family: BSerif; font-style: italic; color: {GOLD}; font-size: 10pt; line-height: 1.2; }}
 .grp li b {{ color: {NAVY}; font-weight: 700; }}
 .custom {{ margin-top: auto; margin-bottom: 4px; background: {NAVY}; border-radius: 18px; color: #fff;
-           padding: 16px 24px; display: grid; grid-template-columns: 44px 1fr auto; gap: 16px; align-items: center; }}
+           padding: 16px 24px; display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: center; }}
 .custom .ci {{ width: 44px; height: 44px; border-radius: 50%; background: {GOLD}; display: flex; align-items: center;
                justify-content: center; }}
 .custom h3 {{ font-family: BSerif; font-weight: 500; font-size: 16pt; line-height: 1.15; white-space: nowrap; }}
@@ -697,7 +707,8 @@ def page_two_auto(d: dict) -> str:
 <div class="label">{esc(p2["services_label"])}</div>
 <div class="grid">{tiles}</div>
 {f'<div class="label">How it works</div><div class="steps short">{steps}</div>' if p2.get("show_steps") else ""}
-{f'<div class="label">Made for</div><div class="inds">{inds}</div>' if p2.get("show_industries") else ""}
+{f'<div class="label">Made for</div><div class="inds{" wide" if len(d["industries"]) > 6 else ""}">{inds}</div>' if p2.get("show_industries") else ""}
+{f'<p class="more">{esc(p2["more"])}</p>' if p2.get("more") else ""}
 <div class="promise" style="margin:0.18in 0 0.1in">{promise}</div>
 <div class="cta"><div><h2>{esc(d["cta_title"])}</h2><p>{esc(d["cta_text"])}</p></div>{contact_html(d, light=True)}</div>
 <div class="foot"><span>{esc(d["brand"])} · {esc(d["tagline"])}</span><span>2 / 2</span></div>
@@ -708,9 +719,15 @@ def page_three_all(d: dict) -> str:
     """Page three (the owner, 13 Dec 2026): every automation we build, in four groups, numbered, then custom work."""
     a = d["all_page"]
     groups = []
+    order = a["groups"][0::2] + a["groups"][1::2]       # numbered down the left column, then down the right one
+    first = {}
+    n = 1
+    for g in order:
+        first[id(g)] = n
+        n += len(g["items"])
     for g in a["groups"]:
-        items = "".join(f'<li><em>{int(it["n"]):02d}</em><span><b>{esc(it["name"])}</b> {esc(it["text"])}</span></li>'
-                        for it in g["items"])
+        items = "".join(f'<li><em>{first[id(g)] + k:02d}</em><span><b>{esc(it["name"])}</b> {esc(it["text"])}</span></li>'
+                        for k, it in enumerate(g["items"]))
         groups.append(f'<div class="grp"><div class="gh"><span class="i">{icon(g["icon"], 17, "#fff", 1.9)}</span>'
                       f'<b>{esc(g["title"])}</b></div><ol>{items}</ol></div>')
     c = a["custom"]
@@ -719,8 +736,8 @@ def page_three_all(d: dict) -> str:
 <h2>{headline(a["headline"])}</h2><p>{esc(a["subline"])}</p></div>
 <div class="groups"><div class="col">{"".join(groups[0::2])}</div><div class="col">{"".join(groups[1::2])}</div></div>
 <div class="custom"><span class="ci">{icon("plus", 22, "#fff", 2.2)}</span><div><h3>{esc(c["title"])}</h3>
-<p>{esc(c["text"])}</p></div>{contact_html(d, light=True)}</div>
-<div class="foot"><span>{esc(d["brand"])} · {esc(d["tagline"])}</span><span>3 / 3</span></div>
+<p>{esc(c["text"])}</p></div></div>
+<div class="foot"><span>{esc(d["brand"])} · {esc(d["tagline"])}</span><span>2 / 3</span></div>
 </section>"""
 
 
@@ -728,9 +745,9 @@ def build_html(d: dict) -> str:
     title = f"{d['brand']} brochure, edition {d.get('edition', '')}"
     if d.get("layout") == "perf-first":
         pages = page_one_perf(d) + page_two_auto(d)
-        if d.get("all_page"):
-            pages = pages.replace("<span>1 / 2</span>", "<span>1 / 3</span>").replace(
-                "<span>2 / 2</span>", "<span>2 / 3</span>") + page_three_all(d)
+        if d.get("all_page"):        # the owner, 13 Dec 2026: the full list second, the contact page last
+            pages = (page_one_perf(d).replace("<span>1 / 2</span>", "<span>1 / 3</span>") + page_three_all(d)
+                     + page_two_auto(d).replace("<span>2 / 2</span>", "<span>3 / 3</span>"))
     elif d.get("layout") == "ads-first":
         pages = page_one_ads(d) + page_two_auto(d)
     else:

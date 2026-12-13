@@ -111,7 +111,8 @@ def sample_leads(markets) -> list:
              "pets": "Happy Paws Grooming", "auto": "Westside Auto Repair", "restaurant": "Olive & Thyme",
              "cafe": "Daily Grind Cafe", "bar": "The Copper Tap", "home_services": "Bluebird Plumbing & Heating",
              "retail": "Petal & Stem Florist", "events": "Golden Hour Photography", "learning": "Harmony Music School",
-             "realestate": "Northgate Realty", "leisure": "Lockbox Escape Rooms"}
+             "realestate": "Northgate Realty", "leisure": "Lockbox Escape Rooms",
+             "sports_club": "Riverside Five-a-Side"}
     for m in markets:
         city, tz = next(iter(m.cities.values()))
         for i, c in enumerate(m.categories):

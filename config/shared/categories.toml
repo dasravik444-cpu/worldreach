@@ -175,3 +175,16 @@ osm = ['["leisure"="escape_game"]', '["leisure"="bowling_alley"]', '["leisure"="
        '["leisure"="miniature_golf"]', '["leisure"="trampoline_park"]']
 overture = ["escape_rooms", "bowling_alley", "golf_course", "mini_golf", "*escape_room*", "*bowling*", "*golf*",
             "*trampoline*", "*axe_throw*", "*karting*"]
+
+# Added 13 Dec 2026 (the owner): football turfs, 5-a-side and sports clubs, swimming clubs and schools.
+[[categories]]
+key = "sports_club"
+label = "Sports venue or club (football turf, swimming, tennis, padel)"
+queries = ["football turf", "5 a side", "swimming club", "swim school", "tennis club", "padel club"]
+match = ["football", "soccer", "5 a side", "five a side", "futsal", "turf", "swim", "aquatic", "tennis", "padel",
+         "pickleball", "sports club", "sports centre", "sports center"]
+osm = ['["sport"="soccer"]["leisure"="pitch"]', '["sport"="swimming"]', '["leisure"="swimming_pool"]',
+       '["sport"="tennis"]["leisure"="sports_centre"]', '["sport"="padel"]']
+overture = ["soccer_field", "sports_club_and_league", "swimming_pool", "swimming_lessons", "tennis_court",
+            "*soccer*", "*football*", "*futsal*", "swimming_*", "*swim_school*", "*swimming_school*", "*aquatic*",
+            "*tennis*", "*padel*", "*pickleball*", "*sports_club*"]
