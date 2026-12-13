@@ -1,0 +1,14 @@
+# London - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-london-on"
+timezone = "America/Toronto"
+lead_id_prefix = "YXU"
+
+[area]
+name = "London"
+aliases = ["London Ontario", "London ON"]
+center = [42.9849, -81.2453]
+radius_km = 15

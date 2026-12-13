@@ -1031,7 +1031,7 @@ def overview_pdf(o: dict) -> Path | None:
 
 
 def first_pdf(o: dict) -> Path | None:
-    """The PDF on FIRST e-mails ([email] attachment): "brochure" = the same two-page overview interested businesses
+    """The PDF on FIRST e-mails ([email] attachment): "brochure" = the same 3-page overview interested businesses
     get (your own copy with your phone and e-mail, put in place by  wr pdf ); a path = that file; empty = none."""
     value = str(o["email"].get("attachment") or "").strip()
     if not value:

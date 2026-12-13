@@ -217,18 +217,18 @@ EN = {
 
 A quick follow-up on my note about {topic}. In plain numbers: {math}.
 
-Shall I send the 2-page overview?
+Shall I send the 3-page overview?
 
 {sender_first}
 {footer}""",
         """{greeting}
 
-Last note from me. {fact} If it's worth a look for {business} this year, reply "yes" and I'll send the 2-page overview. If not, I won't write again.
+Last note from me. {fact} If it's worth a look for {business} this year, reply "yes" and I'll send the 3-page overview. If not, I won't write again.
 
 {sender_first}
 {footer}""",
     ],
-    # The same follow-ups when the two-page overview was attached to the first e-mail ([email] attachment).
+    # The same follow-ups when the 3-page overview was attached to the first e-mail ([email] attachment).
     "follow_ups_attached": [
         """{greeting}
 
@@ -259,10 +259,10 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
                     "{business} came up while I was looking at {audience} in {place}."],
     "intro_noplace": ["I came across {business} while looking at {audience}.",
                       "{business} came up while I was looking at {audience}."],
-    "cta": ["Shall I send the 2-page overview?"],
-    "cta_attached": ['I have attached a two-page overview. Would a 5-minute call be worth it? A one-word "yes" is enough.',
-                     'The two-page overview is attached. Shall we have a quick 5-minute call? Just reply "yes".',
-                     'A two-page overview is attached. Would a 5-minute call be useful? A reply with "yes" is all it '
+    "cta": ["Shall I send the 3-page overview?"],
+    "cta_attached": ['I have attached a 3-page overview. Would a 5-minute call be worth it? A one-word "yes" is enough.',
+                     'The 3-page overview is attached. Shall we have a quick 5-minute call? Just reply "yes".',
+                     'A 3-page overview is attached. Would a 5-minute call be useful? A reply with "yes" is all it '
                      'takes.'],
     "cta2_attached": ['Did you get a chance to look at the overview I sent? Would a 5-minute call be worth it?',
                       'Shall we have a quick 5-minute call this week? A "yes" is enough.'],
@@ -270,7 +270,7 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
     "ads": ["We can also run your Google, Facebook, Instagram or WhatsApp ads to bring in new customers.",
             "If you want new customers as well, we also run Google, Facebook, Instagram and WhatsApp ad campaigns.",
             "And for new customers, we can run your Google, Facebook, Instagram or WhatsApp ads too."],
-    "cta2": ["Shall I send the 2-page overview?"],
+    "cta2": ["Shall I send the 3-page overview?"],
     "greeting_named": ["Hi {first_name},"],
     "greeting_team": ["Hello,", "Hi there,", "Hello {business} team,"],
     # The end of every e-mail. US and Canadian law ask for the sender's postal address and a way to say no in every
@@ -282,7 +282,7 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
     # To a business that answered "yes" / "send details": the overview, at once, in the same conversation.
     "auto_reply": """{greeting}
 
-Thanks for getting back to me. The two-page overview is attached: what we would set up for {business}, what the messages look like, and the online ads we can run for you.
+Thanks for getting back to me. The 3-page overview is attached: what we would set up for {business}, what the messages look like, and the online ads we can run for you.
 
 The easiest next step is a 5-minute call.{booking_line} Just reply with a day and time that suits you{whatsapp_line}.
 
@@ -290,7 +290,7 @@ The easiest next step is a 5-minute call.{booking_line} Just reply with a day an
 {sender_business}""",
     "whatsapp_cold": ("Hello {business} team, this is {sender_first} from {sender_business}. We help {audience} bring "
                       "back past {people} and collect Google reviews, done for you from your own list. May I send a "
-                      "two-page overview? If you'd rather not hear from us, reply STOP."),
+                      "3-page overview? If you'd rather not hear from us, reply STOP."),
     "whatsapp_opted_in": ("Hi {first_name_or_there}, this is {sender_first} from {sender_business} - thanks for your "
                           "reply to my e-mail about {business}. Happy to answer any questions here, or to set up a "
                           "short call whenever suits you."),
@@ -389,7 +389,7 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
 
 
 def first_attachment(o: dict) -> bool:
-    """Does the first e-mail carry the two-page overview ([email] attachment in config/outreach.toml)?"""
+    """Does the first e-mail carry the 3-page overview ([email] attachment in config/outreach.toml)?"""
     return bool(str((o.get("email") or {}).get("attachment") or "").strip())
 
 

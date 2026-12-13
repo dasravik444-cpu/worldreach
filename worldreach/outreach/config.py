@@ -22,7 +22,7 @@ DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 DEFAULTS: dict = {
     "mode": "dry-run",                    # dry-run: prepare and preview only | live: send
-    "markets": ["us", "gb", "ie"],        # which config/<code>/ folders are worked (settings.txt MARKETS overrides)
+    "markets": ["us", "gb", "ie", "ca"],  # which config/<code>/ folders are worked (settings.txt MARKETS overrides)
     "sender": {"name": "", "business": "Aurenflow", "phone": "", "postal_address": "", "website": "",
                "notify_email": "", "booking_link": ""},
     "email": {

@@ -461,7 +461,7 @@ def test_at_most_two_emails_per_business_the_first_and_one_follow_up(tmp_path):
         per_day[day] = len(mb.sent) - before
     assert per_day == {"2026-12-04": 3, "2026-12-07": 3, "2026-12-08": 0, "2026-12-09": 0}
     follow = [body_text(m) for _, m in mb.sent[3:]]
-    assert all("quick follow-up" in t and "Shall I send the 2-page overview?" in t for t in follow)
+    assert all("quick follow-up" in t and "Shall I send the 3-page overview?" in t for t in follow)
 
 
 def test_a_business_that_had_its_follow_up_under_the_old_plan_gets_no_more(tmp_path):

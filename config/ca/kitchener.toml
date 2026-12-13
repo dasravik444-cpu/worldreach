@@ -1,0 +1,14 @@
+# Kitchener - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-kitchener"
+timezone = "America/Toronto"
+lead_id_prefix = "YKF"
+
+[area]
+name = "Kitchener"
+aliases = ["Waterloo", "Cambridge"]
+center = [43.4516, -80.4925]
+radius_km = 15

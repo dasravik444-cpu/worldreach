@@ -1,0 +1,14 @@
+# Toronto - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-toronto"
+timezone = "America/Toronto"
+lead_id_prefix = "YYZ"
+
+[area]
+name = "Toronto"
+aliases = ["Mississauga", "Brampton", "Markham", "Vaughan", "GTA"]
+center = [43.6532, -79.3832]
+radius_km = 30

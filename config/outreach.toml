@@ -7,7 +7,7 @@ enabled = true
 # follow-up adding one new fact). Only in their office hours, never two within 20 hours; any reply, "no" or bounce
 # stops them. Follow-ups count towards each mailbox's daily limit.
 follow_up_days = [4, 9]
-# No PDF on the first e-mail (relaunch, 11 Dec 2026, reversing the 1 Dec choice): the two-page overview goes only to
+# No PDF on the first e-mail (relaunch, 11 Dec 2026, reversing the 1 Dec choice): the 3-page overview goes only to
 # businesses that answer "yes" ([auto_reply]). "brochure" would attach it to every first e-mail again.
 attachment = ""
 # The business's own office hours, in its own time zone, on its working days.

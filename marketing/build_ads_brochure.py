@@ -438,6 +438,25 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .steps.short .step .art {{ height: 1.05in; }}
 .with-ads .ind {{ padding: 7px 12px; }}
 .with-ads .cta {{ padding: 15px 28px; }}
+.groups {{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 0.16in; align-items: start; }}
+.groups .col {{ display: flex; flex-direction: column; gap: 12px; }}
+.grp {{ border: 1px solid {LINE}; border-radius: 14px; padding: 11px 14px 10px; background: #fff; }}
+.grp .gh {{ display: flex; align-items: center; gap: 9px; padding-bottom: 7px; border-bottom: 1px solid {LINE}; }}
+.grp .gh .i {{ width: 30px; height: 30px; border-radius: 50%; background: {NAVY}; display: flex; align-items: center;
+               justify-content: center; flex: none; }}
+.grp .gh b {{ font-family: BSerif; font-weight: 600; font-size: 13pt; color: {NAVY}; }}
+.grp ol {{ list-style: none; margin-top: 6px; }}
+.grp li {{ display: grid; grid-template-columns: 22px 1fr; gap: 4px; padding: 3.5px 0; font-size: 8.7pt; color: {GREY};
+           line-height: 1.32; }}
+.grp li em {{ font-family: BSerif; font-style: italic; color: {GOLD}; font-size: 10pt; line-height: 1.2; }}
+.grp li b {{ color: {NAVY}; font-weight: 700; }}
+.custom {{ margin-top: auto; margin-bottom: 4px; background: {NAVY}; border-radius: 18px; color: #fff;
+           padding: 16px 24px; display: grid; grid-template-columns: 44px 1fr auto; gap: 16px; align-items: center; }}
+.custom .ci {{ width: 44px; height: 44px; border-radius: 50%; background: {GOLD}; display: flex; align-items: center;
+               justify-content: center; }}
+.custom h3 {{ font-family: BSerif; font-weight: 500; font-size: 16pt; line-height: 1.15; white-space: nowrap; }}
+.custom p {{ font-size: 9.8pt; color: #C9D3E2; margin-top: 4px; }}
+.custom .contact {{ flex-direction: column; align-items: flex-start; gap: 5px; color: #fff; font-size: 10pt; }}
 .with-ads .cta .contact {{ gap: 6px; font-size: 11pt; }}
 .with-ads .cta h2 {{ font-size: 23pt; }}
 .with-ads .af2-head + .label + .grid .tile .art {{ height: 0.64in; }}
@@ -685,10 +704,33 @@ def page_two_auto(d: dict) -> str:
 </section>"""
 
 
+def page_three_all(d: dict) -> str:
+    """Page three (the owner, 13 Dec 2026): every automation we build, in four groups, numbered, then custom work."""
+    a = d["all_page"]
+    groups = []
+    for g in a["groups"]:
+        items = "".join(f'<li><em>{int(it["n"]):02d}</em><span><b>{esc(it["name"])}</b> {esc(it["text"])}</span></li>'
+                        for it in g["items"])
+        groups.append(f'<div class="grp"><div class="gh"><span class="i">{icon(g["icon"], 17, "#fff", 1.9)}</span>'
+                      f'<b>{esc(g["title"])}</b></div><ol>{items}</ol></div>')
+    c = a["custom"]
+    return f"""<section class="page with-ads allp">{top(d)}
+<div class="af2-head"><div class="eyebrow" style="color:{GOLD}">{esc(a["eyebrow"])}</div>
+<h2>{headline(a["headline"])}</h2><p>{esc(a["subline"])}</p></div>
+<div class="groups"><div class="col">{"".join(groups[0::2])}</div><div class="col">{"".join(groups[1::2])}</div></div>
+<div class="custom"><span class="ci">{icon("plus", 22, "#fff", 2.2)}</span><div><h3>{esc(c["title"])}</h3>
+<p>{esc(c["text"])}</p></div>{contact_html(d, light=True)}</div>
+<div class="foot"><span>{esc(d["brand"])} · {esc(d["tagline"])}</span><span>3 / 3</span></div>
+</section>"""
+
+
 def build_html(d: dict) -> str:
     title = f"{d['brand']} brochure, edition {d.get('edition', '')}"
     if d.get("layout") == "perf-first":
         pages = page_one_perf(d) + page_two_auto(d)
+        if d.get("all_page"):
+            pages = pages.replace("<span>1 / 2</span>", "<span>1 / 3</span>").replace(
+                "<span>2 / 2</span>", "<span>2 / 3</span>") + page_three_all(d)
     elif d.get("layout") == "ads-first":
         pages = page_one_ads(d) + page_two_auto(d)
     else:

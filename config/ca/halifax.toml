@@ -1,0 +1,14 @@
+# Halifax - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-halifax"
+timezone = "America/Halifax"
+lead_id_prefix = "YHZ"
+
+[area]
+name = "Halifax"
+aliases = ["Dartmouth", "Bedford"]
+center = [44.6488, -63.5752]
+radius_km = 15

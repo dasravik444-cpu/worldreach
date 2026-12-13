@@ -1,0 +1,14 @@
+# Calgary - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-calgary"
+timezone = "America/Edmonton"
+lead_id_prefix = "YYC"
+
+[area]
+name = "Calgary"
+aliases = ["YYC"]
+center = [51.0447, -114.0719]
+radius_km = 25

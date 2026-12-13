@@ -48,7 +48,7 @@ OUTLOOK_CLIENT_ID=
 #    MAILBOX_6_SMTP_HOST=smtp.yourprovider.com   MAILBOX_6_IMAP_HOST=imap.yourprovider.com
 
 # 4. Which countries: us = United States, gb = United Kingdom, ie = Ireland
-MARKETS=us,gb,ie
+MARKETS=us,gb,ie,ca
 
 # 5. The big switch. no = everything is prepared and shown in the Sheet's "Email Preview" tab, nothing is sent.
 #    yes = e-mails go out. Switch to yes only after  wr check  and  wr test  looked right.

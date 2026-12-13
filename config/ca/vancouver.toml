@@ -1,0 +1,14 @@
+# Vancouver - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-vancouver"
+timezone = "America/Vancouver"
+lead_id_prefix = "YVR"
+
+[area]
+name = "Vancouver"
+aliases = ["Burnaby", "Richmond", "Surrey", "North Vancouver"]
+center = [49.2827, -123.1207]
+radius_km = 25

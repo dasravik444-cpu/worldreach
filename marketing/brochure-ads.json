@@ -2,7 +2,7 @@
  "_comment": "The ads-first brochure (marketing/brochure-ads.pdf), from 1 Dec 2026 the PDF on every first e-mail. Page 1: the ad campaigns (ads_page); page 2: what we set up besides (auto_page), who it is for, the contact. $100 a month is the AD BUDGET paid straight to Google or Meta; our own fee is quoted separately (the owner, 1 Dec 2026). Your phone and e-mails are NOT kept here (this repository is public): they go only into your own copy, built with --phone and --email. Change the words here, then: python marketing/build_ads_brochure.py",
  "brand": "Aurenflow",
  "tagline": "Customer growth for local businesses",
- "edition": "INT-2026-12b",
+ "edition": "INT-2026-12c",
  "layout": "perf-first",
  "headline": "Every call answered. Every customer back.",
  "subline": "",
@@ -279,5 +279,140 @@
    }
   ],
   "sources": "$100 a month is your ad budget (about $5 a day on 20 open days), paid straight to Google or Meta; our service is quoted separately. Benchmarks are industry averages, not a promise of results. Sources: 1. WordStream Google Ads benchmarks 2026. 2. WordStream Facebook Ads benchmarks 2026. 3. Meta, 2025."
+ },
+ "all_page": {
+  "eyebrow": "Everything we automate",
+  "headline": "Twenty automations. Built and run for you.",
+  "subline": "Pick one or combine several: each is set up around how your business already works, and you approve everything before it goes live.",
+  "groups": [
+   {
+    "icon": "phone",
+    "title": "Never miss a customer",
+    "items": [
+     {
+      "n": 1,
+      "name": "AI receptionist for local businesses.",
+      "text": "Answers every call day and night, and books appointments."
+     },
+     {
+      "n": 2,
+      "name": "Missed-call text back.",
+      "text": "Every missed call gets an instant text, so no caller is lost."
+     },
+     {
+      "n": 3,
+      "name": "Speed-to-lead voice agents.",
+      "text": "Calls each new enquiry back within a minute."
+     },
+     {
+      "n": 4,
+      "name": "WhatsApp AI agents.",
+      "text": "Answer, qualify and book customers on WhatsApp, 24/7."
+     },
+     {
+      "n": 5,
+      "name": "AI cold calling agents.",
+      "text": "Qualify leads and book meetings by phone, within calling rules."
+     }
+    ]
+   },
+   {
+    "icon": "target",
+    "title": "Turn leads into customers",
+    "items": [
+     {
+      "n": 6,
+      "name": "Lead follow-up systems.",
+      "text": "Every enquiry followed up until it books or says no."
+     },
+     {
+      "n": 7,
+      "name": "Old lead reactivation.",
+      "text": "Brings old enquiries and past customers back."
+     },
+     {
+      "n": 8,
+      "name": "Review request automation.",
+      "text": "Asks happy customers for a Google review at the right moment."
+     },
+     {
+      "n": 9,
+      "name": "AI proposal pages.",
+      "text": "A personal proposal web page for each prospect."
+     },
+     {
+      "n": 10,
+      "name": "Client onboarding automation.",
+      "text": "Contracts, forms and welcome messages that send themselves."
+     }
+    ]
+   },
+   {
+    "icon": "search",
+    "title": "Get found and known",
+    "items": [
+     {
+      "n": 11,
+      "name": "AI websites for local businesses.",
+      "text": "A fast site with an assistant that answers and books."
+     },
+     {
+      "n": 12,
+      "name": "AI search visibility.",
+      "text": "Be the business ChatGPT and Google's AI recommend."
+     },
+     {
+      "n": 13,
+      "name": "LinkedIn outreach system.",
+      "text": "Finds decision-makers and runs personal outreach."
+     },
+     {
+      "n": 14,
+      "name": "AI content system for founders.",
+      "text": "Your ideas turned into posts in your own voice."
+     }
+    ]
+   },
+   {
+    "icon": "form",
+    "title": "Run your business on AI",
+    "items": [
+     {
+      "n": 15,
+      "name": "Custom CRMs built with Claude Code.",
+      "text": "A customer system shaped around how you work."
+     },
+     {
+      "n": 16,
+      "name": "AI dashboards for business owners.",
+      "text": "Sales, leads, reviews and ads on one page."
+     },
+     {
+      "n": 17,
+      "name": "AI operating systems for founders.",
+      "text": "Tasks, inbox, notes and numbers in one AI workspace."
+     },
+     {
+      "n": 18,
+      "name": "Claude skills for businesses.",
+      "text": "Ready-made AI skills for quotes, reports and replies."
+     },
+     {
+      "n": 19,
+      "name": "AI audits for small businesses.",
+      "text": "Where AI saves you time and money, with a clear plan."
+     },
+     {
+      "n": 20,
+      "name": "Claude training for teams.",
+      "text": "Hands-on sessions so your team uses AI well and safely."
+     }
+    ]
+   }
+  ],
+  "custom": {
+   "title": "Need something else? We build it.",
+   "text": "Custom automations built to your request, around the tools you already use."
+  }
  }
 }

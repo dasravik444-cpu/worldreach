@@ -12,6 +12,8 @@ from pathlib import Path
 
 E, C, M, P = "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"
 L, D = "Europe/London", "Europe/Dublin"
+TOR, VAN, EDM, WPG, HFX, REG = ("America/Toronto", "America/Vancouver", "America/Edmonton", "America/Winnipeg",
+                                "America/Halifax", "America/Regina")
 # slug, name, aliases, (lat, lng), radius km, time zone, Lead ID prefix
 MARKETS = {
     "us": [
@@ -66,8 +68,24 @@ MARKETS = {
         ("galway", "Galway", ["Salthill"], (53.2707, -9.0568), 10, D, "GWY"),
         ("limerick", "Limerick", [], (52.6638, -8.6267), 10, D, "LMK"),
     ],
+    # Canada (13 Dec 2026): English-speaking cities only. Quebec is left out: its language law asks for French in
+    # commercial messages, and these e-mails are English.
+    "ca": [
+        ("toronto", "Toronto", ["Mississauga", "Brampton", "Markham", "Vaughan", "GTA"], (43.6532, -79.3832), 30, TOR, "YYZ"),
+        ("vancouver", "Vancouver", ["Burnaby", "Richmond", "Surrey", "North Vancouver"], (49.2827, -123.1207), 25, VAN, "YVR"),
+        ("calgary", "Calgary", ["YYC"], (51.0447, -114.0719), 25, EDM, "YYC"),
+        ("ottawa", "Ottawa", ["Kanata", "Nepean", "Orleans"], (45.4215, -75.6972), 20, TOR, "YOW"),
+        ("edmonton", "Edmonton", ["St. Albert", "Sherwood Park"], (53.5461, -113.4938), 25, EDM, "YEG"),
+        ("winnipeg", "Winnipeg", [], (49.8951, -97.1384), 20, WPG, "YWG"),
+        ("hamilton", "Hamilton", ["Burlington", "Oakville"], (43.2557, -79.8711), 20, TOR, "YHM"),
+        ("kitchener", "Kitchener", ["Waterloo", "Cambridge"], (43.4516, -80.4925), 15, TOR, "YKF"),
+        ("london-on", "London", ["London Ontario", "London ON"], (42.9849, -81.2453), 15, TOR, "YXU"),
+        ("halifax", "Halifax", ["Dartmouth", "Bedford"], (44.6488, -63.5752), 15, HFX, "YHZ"),
+        ("victoria", "Victoria", ["Saanich", "Langford"], (48.4284, -123.3656), 15, VAN, "YYJ"),
+        ("saskatoon", "Saskatoon", [], (52.1579, -106.6702), 15, REG, "YXE"),
+    ],
 }
-NAMES = {"us": "the US", "gb": "the UK", "ie": "Ireland"}
+NAMES = {"us": "the US", "gb": "the UK", "ie": "Ireland", "ca": "Canada"}
 
 TEMPLATE = """# {name} - one city of the {market} campaigns (config/{code}/fleet.toml). Shared settings: _base.toml.
 # Made by scripts/make_markets.py - edit the list there and run it again.

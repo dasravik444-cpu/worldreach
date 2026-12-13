@@ -1,0 +1,14 @@
+# Victoria - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-victoria"
+timezone = "America/Vancouver"
+lead_id_prefix = "YYJ"
+
+[area]
+name = "Victoria"
+aliases = ["Saanich", "Langford"]
+center = [48.4284, -123.3656]
+radius_km = 15

@@ -19,8 +19,10 @@ commands to type, one per line, and say what each does. They want straight answe
   brochure PDF on every first e-mail; online ads (Google, Facebook, Instagram, WhatsApp) offered; more kinds of
   business (home services, shops, events, schools, real estate, leisure); a watchdog e-mail when the robot stops.
 - Relaunch approved by the owner (11 Dec 2026): first e-mail WITHOUT the PDF, under 90 words, one offer, ending
-  "Shall I send the 2-page overview?"; follow-ups on day 4 and day 9; skip chains, suppliers, attractions and
+  "Shall I send the 3-page overview?"; follow-ups on day 4 and day 9; skip chains, suppliers, attractions and
   helpdesk inboxes; automatic replies never count as positive. Volume is ON HOLD: do not change any daily limit,
   ramp, warm-up or brake until the owner decides.
-- The owner's decision (1 Dec 2026): exactly TWO Gmail mailboxes for outreach (mailboxes 1 and 2), no third one.
-  Don't suggest adding more mailboxes.
+- The owner's decision (13 Dec 2026, replacing "exactly two"): 2 more Gmail mailboxes will be added (mailboxes 3 and
+  4), an Outlook one later. Markets: USA, Canada (English-speaking provinces, not Quebec) and Europe (UK and Ireland
+  now; other EU countries only after their cold e-mail law is checked). The brochure has a third page listing the 20
+  automations we sell, plus custom automations on request.

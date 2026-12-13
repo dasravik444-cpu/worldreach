@@ -1,0 +1,14 @@
+# Saskatoon - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-saskatoon"
+timezone = "America/Regina"
+lead_id_prefix = "YXE"
+
+[area]
+name = "Saskatoon"
+aliases = []
+center = [52.1579, -106.6702]
+radius_km = 15

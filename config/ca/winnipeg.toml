@@ -1,0 +1,14 @@
+# Winnipeg - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-winnipeg"
+timezone = "America/Winnipeg"
+lead_id_prefix = "YWG"
+
+[area]
+name = "Winnipeg"
+aliases = []
+center = [49.8951, -97.1384]
+radius_km = 20

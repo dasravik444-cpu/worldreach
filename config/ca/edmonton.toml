@@ -1,0 +1,14 @@
+# Edmonton - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-edmonton"
+timezone = "America/Edmonton"
+lead_id_prefix = "YEG"
+
+[area]
+name = "Edmonton"
+aliases = ["St. Albert", "Sherwood Park"]
+center = [53.5461, -113.4938]
+radius_km = 25

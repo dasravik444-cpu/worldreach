@@ -1,0 +1,14 @@
+# Hamilton - one city of the Canada campaigns (config/ca/fleet.toml). Shared settings: _base.toml.
+# Made by scripts/make_markets.py - edit the list there and run it again.
+include = ["../shared/categories.toml", "_base.toml"]
+
+[campaign]
+id = "ca-hamilton"
+timezone = "America/Toronto"
+lead_id_prefix = "YHM"
+
+[area]
+name = "Hamilton"
+aliases = ["Burlington", "Oakville"]
+center = [43.2557, -79.8711]
+radius_km = 20
