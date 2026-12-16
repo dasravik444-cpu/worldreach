@@ -318,6 +318,22 @@ def do_update() -> tuple[str, bool]:
     return f"failed: version {new} did not start cleanly - kept {old}", False
 
 
+def on_laptop() -> bool:
+    """The robot runs on the laptop (laptop/install.sh sets ROBOT_HOST=laptop), not in Termux on the tablet."""
+    return os.environ.get("ROBOT_HOST", "").strip().lower() == "laptop"
+
+
+def device() -> str:
+    return "laptop" if on_laptop() else "tablet"
+
+
+def backup_dirs() -> list[Path]:
+    """The daily backup's two places: the tablet's Documents folder (on the laptop: ROBOT_BACKUP_DIR, a folder on
+    Windows' own disk, so a copy survives anything that happens to Ubuntu) and the robot's own data/backups."""
+    extra = os.environ.get("ROBOT_BACKUP_DIR", "").strip()
+    return [Path(extra) if extra else Path("/sdcard/Documents/worldreach-backup"), data() / "backups"]
+
+
 def do_backup(now: float) -> str:
     src = data() / "outreach.sqlite"
     if not src.exists():
@@ -326,7 +342,7 @@ def do_backup(now: float) -> str:
 
     stamp = datetime.fromtimestamp(now).strftime("%Y-%m-%d")
     done = []
-    for folder in (Path("/sdcard/Documents/worldreach-backup"), data() / "backups"):
+    for folder in backup_dirs():
         try:
             folder.mkdir(parents=True, exist_ok=True)
             dest = folder / f"outreach-{stamp}.sqlite"
@@ -336,8 +352,8 @@ def do_backup(now: float) -> str:
             finally:
                 store.close()
             settings_file = ROOT / "settings.txt"
-            if settings_file.exists() and folder.parts[1:2] != ("sdcard",):
-                shutil.copyfile(settings_file, folder / "settings.txt")     # only inside Termux: it holds passwords
+            if settings_file.exists() and folder == data() / "backups":
+                shutil.copyfile(settings_file, folder / "settings.txt")     # only the robot's own folder: passwords
             for old in sorted(folder.glob("outreach-*.sqlite"))[:-KEEP_BACKUPS]:
                 old.unlink(missing_ok=True)
             done.append(str(folder))
@@ -399,7 +415,7 @@ def run_job(job: Job, slot: float, settings: dict, st: dict) -> bool:
         return False
     if result.startswith(("failed", "ok, with a problem")):
         ping("fail", f"WorldReach: the {job.title} at {datetime.now():%a %H:%M} ended: {result}\n"
-                     "Look on the tablet:  wr status  and  wr log")
+                     f"Look on the {device()}:  wr status  and  wr log")
     st["jobs"][job.name].update(result=result, finished=time.time())
     st["current"] = ""
     beat(st)

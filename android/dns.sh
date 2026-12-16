@@ -3,6 +3,10 @@
 # IPv4. Some networks in India (Jio, for example) have only IPv6: there Google's DNS64 is used instead, which also
 # lets an IPv6-only tablet reach the many websites that only have IPv4. Checked before each run, because the
 # tablet can move between networks.
+# Only for the Ubuntu inside Termux: on the laptop (Windows' Ubuntu, WSL, or a Linux laptop) the system looks after
+# its own internet names, and this file must stay as it is.
+[ "${ROBOT_HOST:-}" = laptop ] && exit 0
+grep -qi microsoft /proc/version 2>/dev/null && exit 0
 v4=$'nameserver 8.8.8.8\nnameserver 8.8.4.4'
 v6=$'nameserver 2001:4860:4860::6464\nnameserver 2001:4860:4860::64'
 reach() { timeout 4 bash -c ": </dev/tcp/$1/$2" 2>/dev/null; }
