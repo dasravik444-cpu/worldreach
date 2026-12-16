@@ -183,6 +183,12 @@ EOF
   else
     echo "  kept as it is"
   fi
+  # The branch Plant Parlour's own updater follows (pp update and its morning update): always the one installed here
+  if grep -q '^PP_UPDATE_BRANCH=' "$CONF_DIR/env"; then
+    sed -i "s|^PP_UPDATE_BRANCH=.*|PP_UPDATE_BRANCH=$PP_BRANCH|" "$CONF_DIR/env"
+  else
+    printf 'PP_UPDATE_BRANCH=%s\n' "$PP_BRANCH" >> "$CONF_DIR/env"
+  fi
   chmod 600 "$CONF_DIR/env"
   grep -q '^DOWNLOAD_DIR=' "$CONF_DIR/env" && echo "  Downloads folder: $(grep '^DOWNLOAD_DIR=' "$CONF_DIR/env" | cut -d= -f2-)"
 }

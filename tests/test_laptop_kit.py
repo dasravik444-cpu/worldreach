@@ -126,6 +126,7 @@ def test_install_puts_five_robots_in_their_own_folders_with_a_service_each_and_s
     assert "PP_UPDATE_BRANCH=laptop" in pp and "KillMode=mixed" in pp
     envf = (home / ".config/robots/env").read_text()
     assert "ROBOT_HOST=laptop" in envf and f"DOWNLOAD_DIR={home}/Downloads" in envf and "LOCAL_AI_URL=\n" in envf
+    assert "PP_UPDATE_BRANCH=laptop" in envf                                   # pp update by hand follows it too
     for c in ("robots", "wr", "ar", "cg", "cgw", "pp"):
         assert os.path.realpath(home / ".local/bin" / c) == str(home / "robots/worldreach/laptop/robots.sh")
     assert not list((root / "units").glob("*.enabled")) if (root / "units").exists() else True
@@ -140,7 +141,7 @@ def test_install_again_keeps_the_laptops_settings_and_follows_a_new_branch(sandb
     for name in REPOS:                                   # the laptop work merged: main is the branch to follow now
         subprocess.run(["git", "--git-dir", str(root / "github" / name), "branch", "-f", "main", "laptop"], check=True)
     out = sh(["bash", str(KIT / "install.sh")], {**env, "ROBOTS_BRANCH": "main"}).stdout
-    assert "MY_OWN=1" in envf.read_text()
+    assert "MY_OWN=1" in envf.read_text() and "PP_UPDATE_BRANCH=main" in envf.read_text()
     assert "worldreach: " in out and "(branch main)" in out
     assert subprocess.run(["git", "-C", str(home / "robots/review-leads"), "rev-parse", "--abbrev-ref", "HEAD"],
                           capture_output=True, text=True).stdout.strip() == "main"

@@ -61,7 +61,8 @@ EOF
 # One robot's command inside its folder, exactly as the tablet runs it inside Ubuntu.
 inside() {
   case "$KIND" in
-    pp) (cd "$DIR" && PP_HOME="$PP_HOME" "$PP_HOME/venv/bin/python" -m leadgen tablet "$@") ;;
+    pp) (cd "$DIR" && PP_HOME="$PP_HOME" ROBOT_BACKUP_DIR="${ROBOT_BACKUP_ROOT:+$ROBOT_BACKUP_ROOT/$ID}" \
+           "$PP_HOME/venv/bin/python" -m leadgen tablet "$@") ;;
     *)  (cd "$DIR" && ROBOT_BACKUP_DIR="${ROBOT_BACKUP_ROOT:+$ROBOT_BACKUP_ROOT/$ID}" bash android/inside.sh "$@") ;;
   esac
 }
