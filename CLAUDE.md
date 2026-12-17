@@ -26,3 +26,12 @@ commands to type, one per line, and say what each does. They want straight answe
   4), an Outlook one later. Markets: USA, Canada (English-speaking provinces, not Quebec) and Europe (UK and Ireland
   now; other EU countries only after their cold e-mail law is checked). The brochure has a third page listing the 20
   automations we sell, plus custom automations on request.
+- Upgrade for the laptop (17 Dec 2026, the owner: "upgrade to the maximum potential ... reach every business that can
+  be a client since the brochure update"; built on the `laptop` branch, off until the owner says yes): 7 more kinds
+  of business from the 21 automations (law firms, accountants, insurance/mortgage/financial, agencies and
+  consultancies, recruiters, property managers, architects/designers; health care still out); the lead finder notes
+  what each website shows (online booking, a chat, a review tool, or none seen), and the first e-mail offers the ONE
+  automation that fits and says what was seen (templates.offer_for / SEEN: never a claim without its signal); each
+  conversation records its offer and the daily summary shows replies per offer; up to 10 mailboxes, all by settings
+  (wr set MAILBOX_n ...); SENDING_PLAN=safe switches to the careful limits ([ramp_safe]: Gmail 10 -> 35, at most 40 a
+  day). Volume stays the owner's decision: SENDING_PLAN is empty (normal) until he picks.

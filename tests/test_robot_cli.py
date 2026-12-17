@@ -229,7 +229,7 @@ def test_wr_set_adds_a_mailbox_and_asks_for_the_password_hidden(tmp_path, monkey
     box3 = [b for b in S.mailboxes(saved) if b.index == 3][0]
     assert box3.password == "abcdefghijklmnop" and not box3.problem()
     assert cli.cmd_set(argparse.Namespace(key="MAILBOX_3", value=["yahoo"])) == 2
-    assert cli.cmd_set(argparse.Namespace(key="MAILBOX_9_ADDRESS", value=["x@gmail.com"])) == 2
+    assert cli.cmd_set(argparse.Namespace(key="MAILBOX_11_ADDRESS", value=["x@gmail.com"])) == 2
 
 
 def test_a_job_that_found_no_internet_is_tried_again_every_few_minutes(monkeypatch, tmp_path):

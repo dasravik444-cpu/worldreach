@@ -9,7 +9,8 @@ from .. import country
 from ..net import BreakerOpen, DeadlineReached, FetchError, Http, NetworkDown
 from ..quality import distinctive_tokens, is_aggregator, is_link_hub, name_match, name_score, weak_site_name
 from ..util import get_logger
-from .extract import Found, ad_signals, canonical_social, extract_page, host_of, rank_contact_links, registrable
+from .extract import (SIGNAL_BOOKING, SIGNAL_CHAT, SIGNAL_NO_BOOKING, SIGNAL_NO_CHAT, Found, ad_signals,
+                      tool_signals, canonical_social, extract_page, host_of, rank_contact_links, registrable)
 
 log = get_logger("website")
 
@@ -258,7 +259,7 @@ def _crawl(http: Http, url: str, business_name: str, *, max_pages: int, region: 
                 return SiteResult(status="hijacked", final_url=r.url,
                                   error="the listed website now shows unrelated gambling/spam content")
         pe = extract_page(r.text, r.url, region=region, contact_page=is_contact_page)
-        for label in ad_signals(r.text):
+        for label in ad_signals(r.text) + tool_signals(r.text):
             signals.setdefault(label, r.url)
         res.pages.append(r.url)
         if pe.redirect_to_social:
@@ -360,8 +361,15 @@ def _crawl(http: Http, url: str, business_name: str, *, max_pages: int, region: 
         res.contacts.append(Contact(kind, value, "jsonld" if f.how == "jsonld" else "website", page_url, conf, label,
                                     f"{f.how}: {f.snippet}"[:200] if f.snippet else f.how))
     if res.owned:
+        # Nothing seen after the home page and the contact pages: worth saying only when we read at least two pages.
+        if len(res.pages) >= 2:
+            if SIGNAL_BOOKING not in signals:
+                signals[SIGNAL_NO_BOOKING] = res.final_url or url
+            if SIGNAL_CHAT not in signals:
+                signals[SIGNAL_NO_CHAT] = res.final_url or url
         for label, page_url in signals.items():
-            res.contacts.append(Contact("signal", label, "website", page_url, "high", "", "ad tracking code on the website"))
+            why = "ad tracking code on the website" if label.startswith("Runs ") else "seen on the business's website"
+            res.contacts.append(Contact("signal", label, "website", page_url, "high", "", why))
         from .usp import pick_usp
 
         usp = pick_usp([c for c, _ in claims], business_name)

@@ -69,6 +69,18 @@ def reply_rate_7d(store, now: float) -> tuple[int, int]:
     return replied, written
 
 
+def reply_rate_by_offer(store, now: float, days: int = 30) -> list[tuple[str, int, int]]:
+    """[(offer, businesses that replied in person, businesses first written to)] over the last `days` days, the
+    most written-to offer first: which offer gets answered (templates.OFFERS and each kind's own offer)."""
+    since = now - days * 86400
+    rows = store.q(
+        "SELECT COALESCE(t.offer, '') AS offer, COUNT(DISTINCT t.email) AS written, "
+        "COUNT(DISTINCT CASE WHEN r.kind IN ('positive','other','negative') THEN t.email END) AS replied "
+        "FROM threads t LEFT JOIN replies r ON r.email = t.email "
+        "WHERE t.step >= 1 AND t.first_sent >= ? GROUP BY COALESCE(t.offer, '') ORDER BY written DESC", (since,))
+    return [(r["offer"] or "earlier e-mails", r["replied"], r["written"]) for r in rows]
+
+
 BENCHMARK, AIM = 5.0, 10.0      # reply rate per robot, in % (the owner, 11 Dec 2026)
 
 
@@ -103,6 +115,13 @@ def summary_email(store, o: dict, boxes: list, now: float, *, tz: str, live: boo
                else "below the benchmark")
     lines += [f"Reply rate, last 7 days: {rate:.1f}% ({replied} of {written} businesses written to) - "
               f"benchmark {BENCHMARK:.0f}%, aim {AIM:.0f}%: {verdict}", ""]
+    offers = reply_rate_by_offer(store, now)
+    if len(offers) > 1 or (offers and offers[0][0] != "earlier e-mails"):
+        lines.append("Replies by offer, last 30 days:")
+        lines += [f"- {name}: {r} of {w}{pct(r, w)}" for name, r, w in offers]
+        lines.append("")
+    if o.get("plan"):
+        lines += [f"Sending plan: {o['plan']} (settings: SENDING_PLAN)", ""]
     if d["hot"]:
         lines.append("Answer these today, from the mailbox they wrote to:")
         for h in d["hot"]:

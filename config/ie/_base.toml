@@ -28,6 +28,11 @@ exclude_chains = [
   "eddie rockets", "milano", "wagamama", "pizza hut", "domino", "flyefit", "gym plus", "energie fitness",
   "anytime fitness", "ben dunne", "west wood club", "toni & guy", "peter mark", "maldron", "clayton hotel",
   "jurys inn", "travelodge", "holiday inn", "premier inn", "kwik fit", "advance pitstop", "petmania", "maxi zoo",
+  # Offices (added 17 Dec 2026 with the new kinds of business): national chains and the big firms decide centrally.
+  "deloitte", "pwc", "kpmg", "ernst & young", "grant thornton", "bdo ", "rsm ", "h&r block", "robert half", "adecco",
+  "manpower", "randstad", "hays recruitment", "michael page", "page personnel", "kelly services", "allstate",
+  "state farm", "edward jones", "ameriprise", "sun life", "manulife", "aviva", "zurich insurance", "axa",
+  "century 21", "fbd", "allianz", "irish life",
 ]
 exclude_name_words = ["adult", "erotic", "strip club", "escort", "vape"]
 

@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAX_MAILBOXES = 6
+MAX_MAILBOXES = 10
 KINDS = ("gmail", "outlook", "smtp")
 # Hosts of the well-known providers; kind "smtp" names its own.
 PRESETS = {"gmail": {"smtp_host": "smtp.gmail.com", "smtp_port": 587, "imap_host": "imap.gmail.com"}}

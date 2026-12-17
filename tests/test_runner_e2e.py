@@ -136,8 +136,12 @@ def test_full_cycle_evidence_dedup_and_rerun(tmp_path):
     assert ("email", "hello@brewlab.in") in b                   # website found through search, then crawled
     assert places["Brew Lab"]["website"] == "https://www.brewlab.in/"
     assert ("instagram", "https://www.instagram.com/mochamansion.kol/") in contacts("Mocha Mansion")
+    assert ("signal", "Live chat on website") in g             # its WhatsApp chat link
+    assert ("signal", "No online booking seen on website") in g
     # every stored contact value literally exists in the fake internet (nothing invented)
     for c in db.q("SELECT kind, value FROM contacts"):
+        if c["kind"] == "signal":       # our own label for what the site shows (a chat, a booking tool), not a copy
+            continue
         if c["kind"] in ("phone", "whatsapp"):
             assert digits(c["value"])[-10:] in digits(ALL_FIXTURE_TEXT) or digits(c["value"])[-8:] in digits(ALL_FIXTURE_TEXT), c["value"]
         else:

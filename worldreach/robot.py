@@ -365,8 +365,10 @@ def do_backup(now: float) -> str:
 def command(job: Job, settings: dict) -> list[str]:
     run = ["bash", "scripts/run.sh"]
     if job.name in ("leads", "leads_weekend"):
-        minutes = str(settings.get("ROBOT_LEAD_MINUTES") or 140)
-        return [*run, "leads", "--minutes", minutes, "--hunt-minutes", "30"]
+        # The laptop is always on and has the power: a longer search finds more businesses (17 Dec 2026).
+        minutes = str(settings.get("ROBOT_LEAD_MINUTES") or (240 if on_laptop() else 140))
+        hunt = "60" if on_laptop() else "30"
+        return [*run, "leads", "--minutes", minutes, "--hunt-minutes", hunt]
     if job.name == "hunt":
         return [*run, "hunt", "--minutes", "45"]
     if job.name == "clients":

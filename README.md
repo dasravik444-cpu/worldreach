@@ -4,15 +4,18 @@ Finds local businesses abroad (United States, United Kingdom, Ireland), writes t
 runs the follow-up service we sell them. It runs by itself on an Android tablet (Termux), next to the two India
 robots, without touching them.
 
-**What we sell** (brand: Aurenflow, [the two-page overview](marketing/brochure.pdf)): the follow-up a local
-business never has time for, done from its own customer list - win back customers who stopped coming, remind the
-ones who are due, chase missed payments politely, and ask happy customers for a Google review. For gyms and
-studios, martial arts schools, salons and spas, hotels, restaurants, groomers and garages.
+**What we sell** (brand: Aurenflow, [the 3-page overview](marketing/brochure-ads.pdf)): ad campaigns for local
+businesses, and 21 automations built and run for them - an AI receptionist, instant replies to new enquiries,
+follow-ups and win-backs, Google review requests, payment reminders, proposal pages, CRMs, dashboards, websites. For
+gyms and studios, salons and spas, restaurants, hotels, shops, home services, garages, sports venues, and (since
+17 Dec 2026) offices that win clients by phone and e-mail: law firms, accountants, insurance and mortgage brokers,
+agencies, recruiters, property managers and architects. Each first e-mail offers the one automation that fits what the
+business's own website shows (no online booking: the AI receptionist; runs ads: instant replies; no website: a site).
 
 | Part | What it does |
 |---|---|
 | **Lead finder** (`leadgen/`) | Businesses of these kinds, city by city, from open map data (Overture Maps, OpenStreetMap) and their own websites. Only businesses with an e-mail address or a published WhatsApp number go into the Google Sheet. |
-| **Mailboxes** (`worldreach/mail/`) | Up to 6: Gmail (app password), Outlook / Hotmail (Microsoft sign-in), or a mailbox on your own domain. |
+| **Mailboxes** (`worldreach/mail/`) | Up to 10, added in settings alone (`wr set MAILBOX_4 gmail` ...): Gmail (app password), Outlook / Hotmail (Microsoft sign-in), or a mailbox on your own domain. |
 | **Sending engine** (`worldreach/outreach/`) | Every hour, in each business's own office hours: reads replies and bounces, sends one follow-up (the next working day) and new e-mails, the two-page overview attached to each first e-mail. Each mailbox warms up by itself (50, 100, 200 ... 500 a day) and stops by itself when something goes wrong. A plain "yes" gets the overview PDF back at once. A watchdog (healthchecks.io, docs/WATCHDOG.md) e-mails you when the robot goes quiet. |
 | **WhatsApp queue** | Messages for you to send with one tap (never by a machine: WhatsApp bans that). |
 | **Client follow-ups** (`worldreach/clients/`) | The service itself: review requests, come-back reminders, win-back notes and payment reminders to a client's customers. |

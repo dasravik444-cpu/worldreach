@@ -53,6 +53,13 @@ exclude_chains = [
   "jiffy lube", "valvoline", "firestone", "goodyear", "discount tire", "pep boys", "midas", "meineke", "take 5",
   "mister car wash", "maaco", "caliber collision", "safelite", "christian brothers", "monro", "mavis", "les schwab",
   "petsmart", "petco", "banfield", "vca animal", "camp bow wow", "dogtopia",
+  # Offices (added 17 Dec 2026 with the new kinds of business): national chains and the big firms decide centrally.
+  "deloitte", "pwc", "kpmg", "ernst & young", "grant thornton", "bdo ", "rsm ", "h&r block", "robert half", "adecco",
+  "manpower", "randstad", "hays recruitment", "michael page", "page personnel", "kelly services", "allstate",
+  "state farm", "edward jones", "ameriprise", "sun life", "manulife", "aviva", "zurich insurance", "axa",
+  "jackson hewitt", "liberty tax", "farmers insurance", "geico", "progressive insurance", "northwestern mutual",
+  "new york life", "primerica", "morgan & morgan", "express employment", "aerotek", "spherion", "greystar",
+  "firstservice residential", "rocket mortgage", "the hartford", "liberty mutual", "american family insurance",
 ]
 exclude_name_words = ["adult", "erotic", "strip club", "gentlemen's club", "escort", "cannabis", "dispensary", "smoke shop",
                       "vape"]

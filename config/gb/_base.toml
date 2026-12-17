@@ -39,6 +39,12 @@ exclude_chains = [
   "premier inn", "travelodge", "holiday inn", "ibis", "hilton", "marriott", "best western", "jurys inn", "novotel",
   "mercure", "doubletree", "crowne plaza", "village hotel", "kwik fit", "halfords", "ats euromaster", "national tyres",
   "pets at home", "champneys",
+  # Offices (added 17 Dec 2026 with the new kinds of business): national chains and the big firms decide centrally.
+  "deloitte", "pwc", "kpmg", "ernst & young", "grant thornton", "bdo ", "rsm ", "h&r block", "robert half", "adecco",
+  "manpower", "randstad", "hays recruitment", "michael page", "page personnel", "kelly services", "allstate",
+  "state farm", "edward jones", "ameriprise", "sun life", "manulife", "aviva", "zurich insurance", "axa",
+  "century 21", "re/max", "reed specialist", "reed.co.uk", "slater and gordon", "irwin mitchell",
+  "direct line", "hargreaves lansdown", "st. james's place", "openwork", "mortgage advice bureau", "haart",
 ]
 exclude_name_words = ["adult", "erotic", "strip club", "gentlemen's club", "escort", "vape"]
 

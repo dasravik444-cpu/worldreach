@@ -20,7 +20,7 @@ NOTIFY_EMAIL=
 # minutes; when it goes quiet (tablet off, Termux closed, no internet) or an e-mail run fails, you get an e-mail.
 HEARTBEAT_URL=
 
-# 3. Your mailboxes (up to 6). Each one sends its own share and warms up by itself. Leave the ones you do not have
+# 3. Your mailboxes (up to 10). Each one sends its own share and warms up by itself. Leave the ones you do not have
 #    empty.
 #    Gmail: its address and a 16-letter app password (myaccount.google.com/apppasswords, made while signed in to
 #    THAT Gmail, with 2-Step Verification on).
@@ -46,6 +46,14 @@ OUTLOOK_CLIENT_ID=
 
 #    A mailbox on your own domain (Google Workspace, Zoho ...): MAILBOX_6=smtp, address, app password, and
 #    MAILBOX_6_SMTP_HOST=smtp.yourprovider.com   MAILBOX_6_IMAP_HOST=imap.yourprovider.com
+#    More Gmail mailboxes: MAILBOX_6 ... MAILBOX_10, the same three lines as mailbox 1. Adding one is only these lines
+#    and  wr check  - no code change. A new mailbox starts at the bottom of the warm-up by itself.
+
+# How many e-mails a day. normal = the warm-up in config/outreach.toml [ramp] (Gmail up to about 500 a day).
+# safe = what cold-e-mail tools advise for free mailboxes: Gmail 10 a day rising to 35, at most 40 in any 24 hours;
+# Outlook 5 rising to 25 (30); own domain 10 rising to 50 (60). Fewer e-mails, far less risk of spam folders and
+# blocked accounts. Empty = normal.
+SENDING_PLAN=
 
 # 4. Which countries: us = United States, gb = United Kingdom, ie = Ireland
 MARKETS=us,gb,ie,ca

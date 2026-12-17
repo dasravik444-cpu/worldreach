@@ -273,6 +273,51 @@ def ad_signals(html: str) -> list[str]:
     return [label for label, rx in AD_TAGS if rx.search(html or "")]
 
 
+# What the business already uses on its website (added 17 Dec 2026). Read only from the pages we crawl anyway. Each
+# finding decides which ONE of our automations the first e-mail offers (worldreach/outreach/templates.py): a
+# business that takes bookings only by phone hears about the AI receptionist; one that already has a chat does not.
+SIGNAL_BOOKING = "Online booking on website"
+SIGNAL_CHAT = "Live chat on website"
+SIGNAL_REVIEWS = "Review tool on website"
+SIGNAL_NO_BOOKING = "No online booking seen on website"
+SIGNAL_NO_CHAT = "No chat seen on website"
+TOOL_TAGS = [
+    (SIGNAL_BOOKING, re.compile(
+        r"calendly\.com/|acuityscheduling\.com|squareup\.com/appointments|square\.site/book|mindbodyonline\.com|"
+        r"vagaro\.com|fresha\.com|booksy\.com|setmore\.com|simplybook\.(?:me|it)|schedulicity\.com|glossgenius\.com|"
+        r"opentable\.(?:com|co\.uk|ca|ie)|resy\.com/|sevenrooms\.com|exploretock\.com|housecallpro\.com|"
+        r"getjobber\.com|clienthub\.getjobber|servicetitan\.com|lawmatics\.com|janeapp\.com|cliniko\.com|"
+        r"phorest\.com|treatwell\.|zenoti\.com|wellnessliving\.com|pike13\.com|glofox\.com|bookwhen\.com|"
+        r"youcanbook\.me|meetings\.hubspot\.com|tidycal\.com|savvycal\.com|app\.cal\.com|booking\.setster|"
+        r"checkfront\.com|fareharbor\.com|peek\.com/|rezdy\.com|cloudbeds\.com|littlehotelier\.com|"
+        r"siteminder\.com|booking-engine|tablein\.com|resdiary\.com|quandoo\.", re.I)),
+    (SIGNAL_CHAT, re.compile(
+        r"widget\.intercom\.io|js\.intercomcdn\.com|embed\.tawk\.to|code\.tidio\.co|js\.driftt\.com|"
+        r"cdn\.livechatinc\.com|client\.crisp\.chat|static\.zdassets\.com/ekr|connect\.podium\.com|"
+        r"widget\.podium\.com|smartsuppchat\.com|chatra\.io|olark\.com|apexchat\.|widgets\.leadconnectorhq\.com|"
+        r"msgsndr\.com|wa\.me/|api\.whatsapp\.com/send|m\.me/|chatbase\.co|voiceflow\.com|botpress\.|"
+        r"manychat\.com|liveperson\.net|hs-scripts\.com.*conversations|usemessages\.com", re.I)),
+    (SIGNAL_REVIEWS, re.compile(
+        r"birdeye\.com|podium\.com/(?:reviews|webchat)|nicejob\.(?:com|co)|grade\.us|reviewtrackers\.com|"
+        r"widget\.trustpilot\.com|gatherup\.com|broadly\.com|reviewsonmywebsite\.com|elfsight\.com.*review|"
+        r"reputation\.com", re.I)),
+]
+# A "book online" button that leads to the business's own booking page counts as online booking too.
+BOOKING_WORDS = re.compile(
+    r"\b(?:book\s+(?:now|online|an?\s+(?:appointment|consultation|class|table|session|visit|call|tour|room|stay))|"
+    r"schedule\s+(?:now|online|an?\s+(?:appointment|consultation|call|visit|service))|online\s+booking|"
+    r"reserve\s+(?:now|online|a\s+table)|request\s+an?\s+appointment|check\s+availability)\b", re.I)
+
+
+def tool_signals(html: str) -> list[str]:
+    """What the page shows the business already uses: online booking, a chat, a review tool."""
+    html = html or ""
+    out = [label for label, rx in TOOL_TAGS if rx.search(html)]
+    if SIGNAL_BOOKING not in out and BOOKING_WORDS.search(html):
+        out.append(SIGNAL_BOOKING)
+    return out
+
+
 def extract_page(html: str, url: str, region: str = "IN", contact_page: bool = False) -> PageExtract:
     soup = BeautifulSoup(html, "html.parser")
     pe = PageExtract(url=url)

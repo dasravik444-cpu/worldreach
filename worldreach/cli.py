@@ -824,7 +824,8 @@ def print_client_report(r: dict) -> None:
 
 
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
-            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "HEARTBEAT_URL")
+            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "HEARTBEAT_URL", "SENDING_PLAN", "OUTLOOK_CLIENT_ID",
+            "ROBOT_LEAD_MINUTES")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:
@@ -847,7 +848,7 @@ def set_setting(path: Path, key: str, value: str) -> None:
         pass
 
 
-MAILBOX_KEY = re.compile(r"MAILBOX_[1-6](_ADDRESS|_PASSWORD|_NAME)?")
+MAILBOX_KEY = re.compile(r"MAILBOX_(?:[1-9]|10)(_ADDRESS|_PASSWORD|_NAME|_MAX_PER_DAY)?")
 
 
 def cmd_set(a) -> int:
@@ -857,7 +858,7 @@ def cmd_set(a) -> int:
     key = a.key.strip().upper()
     if key not in SETTABLE and not MAILBOX_KEY.fullmatch(key):
         print(f"{key} can't be set this way. These can: {', '.join(SETTABLE)}, MAILBOX_n, MAILBOX_n_ADDRESS, "
-              "MAILBOX_n_PASSWORD (n = 1 to 6). For anything else use  wr settings .")
+              "MAILBOX_n_PASSWORD, MAILBOX_n_MAX_PER_DAY (n = 1 to 10). For anything else use  wr settings .")
         return 2
     secret = key.endswith("_PASSWORD")
     value = " ".join(a.value).strip()
@@ -870,7 +871,13 @@ def cmd_set(a) -> int:
         return 2
     if key.endswith("_ADDRESS"):
         value = value.lower()
-    elif MAILBOX_KEY.fullmatch(key) and not secret and not key.endswith("_NAME"):
+    elif key == "SENDING_PLAN" and value.lower() not in C.PLANS:
+        print(f"SENDING_PLAN must be one of: {', '.join(C.PLANS)}")
+        return 2
+    elif key.endswith("_MAX_PER_DAY") and not value.isdigit():
+        print(f"{key} must be a whole number (e-mails a day from that mailbox)")
+        return 2
+    elif MAILBOX_KEY.fullmatch(key) and not secret and not key.endswith(("_NAME", "_MAX_PER_DAY")):
         value = value.lower()
         if value not in S.KINDS:
             print(f"{key} must be one of: {', '.join(S.KINDS)}")

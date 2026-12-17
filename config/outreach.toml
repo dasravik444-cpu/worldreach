@@ -18,7 +18,8 @@ days = ["mon", "tue", "wed", "thu", "fri"]
 skip_dates = ["2026-11-26", "2026-11-27", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-28", "2026-12-31",
               "2027-01-01", "2027-01-18", "2027-02-15", "2027-04-02", "2027-04-05", "2027-05-31", "2027-07-05"]
 # The kinds of business written to first (the strongest fit for what we sell).
-boost_categories = ["gym", "studio", "martial_arts", "salon", "spa"]
+# 17 Dec 2026: law firms and home services added (they answer cold e-mail best in the 2025-26 data).
+boost_categories = ["gym", "studio", "martial_arts", "salon", "spa", "legal", "home_services"]
 min_gap_seconds = 45      # between two e-mails from the same mailbox, at least
 max_gap_seconds = 240
 

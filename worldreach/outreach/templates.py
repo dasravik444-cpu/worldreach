@@ -173,6 +173,87 @@ GROUPS: dict[str, dict] = {
         "math": "if {business} has 1,000 past guests and 3 in 100 book again, that is 30 bookings",
         "fact": "It runs from your own booking list: nothing to install, and you approve every message first.",
     },
+    # ---- Added 17 Dec 2026: offices that win clients by phone, e-mail and proposals (brochure page 2, the 21
+    # automations). One automation per e-mail, the one that kind of business feels most.
+    "legal": {
+        "audience": "law firms", "people": "clients", "topic": "answering every new enquiry first",
+        "offer": "enquiries",
+        "subjects": ["new enquiries at {business}", "{business}: after-hours enquiries", "a question about {business}"],
+        "pain": ["Most people looking for a lawyer contact two or three firms and hire the one that answers first.",
+                 "An enquiry that comes in at 7 pm usually hires whichever firm replies first the next morning."],
+        "what": "We set up an AI receptionist that answers calls and web enquiries day and night and books the "
+                "consultation in your calendar.",
+        "math": "if {business} gets 40 enquiries a month and answers 4 more of them first, that is 4 more "
+                "consultations a month",
+        "fact": "It works with your phone number and calendar as they are, never gives legal advice, and you approve "
+                "every word it says before it goes live.",
+    },
+    "accounting": {
+        "audience": "accounting firms", "people": "clients", "topic": "chasing documents and late invoices",
+        "offer": "onboarding",
+        "subjects": ["client paperwork at {business}", "{business}: chasing documents", "a question about {business}"],
+        "pain": ["Most firms lose hours every season chasing clients for documents, signatures and late invoices."],
+        "what": "We set up automations that collect documents, send polite reminders and chase unpaid invoices for "
+                "you.",
+        "math": "if {business} spends 5 hours a week chasing clients, that is about 20 hours a month back",
+        "fact": "It works with the tools you already use, and you approve every message before it goes out.",
+    },
+    "finance": {
+        "audience": "insurance and mortgage brokers", "people": "clients", "topic": "old quotes and new enquiries",
+        "offer": "reactivation",
+        "subjects": ["old quotes at {business}", "{business}: enquiries that went quiet", "a question about {business}"],
+        "pain": ["Most brokers have hundreds of old quotes and enquiries that never became clients.",
+                 "Most enquiries go to the broker who calls back first."],
+        "what": "We follow up those old leads for you with a few friendly messages, and reply to every new enquiry "
+                "within a minute.",
+        "math": "if {business} has 500 old quotes and 2 in 100 come back, that is 10 new clients",
+        "fact": "It runs from the list you already have, and you approve every message before it goes out.",
+    },
+    "agency": {
+        "audience": "agencies and consultancies", "people": "clients", "topic": "proposals and client onboarding",
+        "offer": "proposals",
+        "subjects": ["proposals at {business}", "{business}: from call to signed client", "a question about {business}"],
+        "pain": ["Most agencies spend hours on proposals and onboarding that look almost the same every time."],
+        "what": "We build an AI system that turns your notes from a sales call into a personal proposal page, then "
+                "onboards the client by itself.",
+        "math": "if {business} writes 8 proposals a month at 3 hours each, that is about 20 hours back every month",
+        "fact": "It is built around the tools you already use, and nothing goes to a client before you approve it.",
+    },
+    "recruitment": {
+        "audience": "recruitment agencies", "people": "candidates", "topic": "outreach to hiring managers",
+        "offer": "outreach",
+        "subjects": ["new clients for {business}", "{business}: outreach to hiring managers",
+                     "a question about {business}"],
+        "pain": ["Most recruiters spend their mornings on outreach a system could do for them."],
+        "what": "We set up an outreach system that finds hiring managers and follows them up personally on LinkedIn "
+                "and e-mail, with your approval.",
+        "math": "if it saves each recruiter at {business} an hour a day, that is about 20 hours a month each",
+        "fact": "Every message is written in your voice and you approve it, so nothing goes out that you would not "
+                "send yourself.",
+    },
+    "property": {
+        "audience": "property managers and letting agents", "people": "tenants", "topic": "answering every call",
+        "offer": "receptionist",
+        "subjects": ["missed calls at {business}", "{business}: after-hours calls", "a question about {business}"],
+        "pain": ["Tenants and landlords call at all hours, and a missed call easily becomes a complaint or a lost "
+                 "landlord."],
+        "what": "We set up an AI receptionist that answers calls and messages day and night, logs repair requests and "
+                "books viewings.",
+        "math": "if {business} misses 10 calls a week, that is about 40 people a month who now get an answer",
+        "fact": "It works with your phone number as it is, and you approve how it answers before it goes live.",
+    },
+    "design": {
+        "audience": "architects and design studios", "people": "clients", "topic": "new enquiries and proposals",
+        "offer": "proposals",
+        "subjects": ["new enquiries at {business}", "{business}: from enquiry to proposal",
+                     "a question about {business}"],
+        "pain": ["Most studios answer new enquiries late in the evening, when the client has already called someone "
+                 "else."],
+        "what": "We set up a system that replies to every enquiry at once, books the first call, and turns your notes "
+                "into a proposal page.",
+        "math": "if {business} gets 20 enquiries a month and wins 2 more of them, that is 2 more projects",
+        "fact": "It is built around the tools you already use, and nothing goes to a client before you approve it.",
+    },
     "default": {
         "audience": "local businesses", "people": "customers", "topic": "bringing past customers back",
         "offer": "retention",
@@ -187,6 +268,14 @@ GROUPS: dict[str, dict] = {
 
 # Our category keys (config/shared/categories.toml) -> the wording group.
 _GROUP_WORDS = {
+    # Exact keys of the kinds added on 17 Dec 2026 first (a plain word match would file "accounting" under "auto").
+    "legal": ("legal",),
+    "accounting": ("accounting",),
+    "finance": ("insurance_finance",),
+    "agency": ("agency",),
+    "recruitment": ("recruitment",),
+    "property": ("property",),
+    "design": ("design_build",),
     "sports": ("sports_club", "football", "soccer", "tennis", "padel"),
     "martial": ("martial", "karate", "judo", "taekwondo", "jiu"),
     "fitness": ("gym", "fitness", "yoga", "pilates", "studio", "dance", "crossfit", "boxing", "climb", "swim"),
@@ -204,12 +293,91 @@ _GROUP_WORDS = {
 }
 
 
+_EXACT = {"legal", "accounting", "finance", "agency", "recruitment", "property", "design"}
+
+
 def category_group(key: str) -> str:
     k = (key or "").lower()
+    for group in _EXACT:
+        if k in _GROUP_WORDS[group]:
+            return group
     for group, words in _GROUP_WORDS.items():
+        if group in _EXACT:
+            continue
         if any(w in k for w in words):
             return group
     return "default"
+
+
+# ------------------------------------------------------------------------------- the offer, chosen per business
+# What the business's own website shows (leadgen/enrich/extract.py, the "Signals" column) decides which ONE
+# automation the e-mail offers, and the first line then says what we saw - a true, checkable fact about that business,
+# which is what gets cold e-mails answered (research 17 Dec 2026). Nothing is claimed that was not seen.
+OFFERS: dict[str, dict] = {
+    "receptionist": {
+        "topic": "answering every call", "offer": "receptionist",
+        "subjects": ["calls to {business}", "{business}: calls after hours", "a question about {business}"],
+        "pain": ["When a call goes to voicemail, most people simply call the next business on the list."],
+        "what": "We set up an AI receptionist that answers every call and message day and night and books the "
+                "appointment for you.",
+        "math": "if {business} misses 5 calls a week and 1 in 3 would have booked, that is about 7 bookings a month",
+        "fact": "It works with your phone number and calendar as they are, and you approve how it answers before it "
+                "goes live.",
+    },
+    "speed": {
+        "topic": "answering every enquiry first", "offer": "speed",
+        "subjects": ["enquiries from your ads", "{business}: replying to new enquiries", "a question about {business}"],
+        "pain": ["People who click an ad usually contact two or three businesses and choose the one that answers "
+                 "first."],
+        "what": "We set up a system that replies to every new enquiry within a minute, by text, e-mail or a call, day "
+                "and night.",
+        "math": "if {business} gets 40 enquiries a month and answers 4 more of them first, that is 4 more customers "
+                "a month",
+        "fact": "It works with the tools you already use, and you approve every message before it goes live.",
+    },
+    "website": {
+        "topic": "a website that takes bookings", "offer": "website",
+        "subjects": ["a website for {business}", "{business} online", "a question about {business}"],
+        "pain": ["Most people look a business up online before they call, and many move on when there is no website."],
+        "what": "We build a fast website for {business} with an assistant that answers questions and takes bookings, "
+                "and look after it for you.",
+        "math": "if 300 people a month look {business} up and 2 in 100 more get in touch, that is 6 new customers a "
+                "month",
+        "fact": "You approve every page before it goes live, and your phone number and e-mail stay as they are.",
+    },
+}
+# The lines that say what we saw. Only ever used when the matching signal is in the lead's Signals.
+SEEN = {
+    "receptionist": ["I was on the {business} website and couldn't see a way to book online, so I guess most "
+                     "bookings come by phone.",
+                     "I looked at the {business} website and couldn't find online booking, so I guess people "
+                     "mostly call."],
+    "speed": ["I noticed {business} advertises online, so new enquiries probably come in at all hours.",
+              "I saw that {business} runs online ads, so I guess enquiries arrive at all hours."],
+    "website": ["I looked {business} up and couldn't find a website.",
+                "When I looked {business} up, I couldn't find a website for it."],
+}
+# Kinds of business where a missed call is a lost booking: they get the receptionist when no online booking is seen.
+CALL_GROUPS = {"home", "legal", "property", "auto", "pets", "realestate", "design", "finance"}
+
+
+def offer_for(lead, o: dict | None = None) -> str:
+    """The automation the first e-mail offers this business: one of OFFERS, or "" for its kind's own offer.
+    [email] signal_offers = false in config/outreach.toml switches the choice off."""
+    if o is not None and not (o.get("email") or {}).get("signal_offers", True):
+        return ""
+    group = category_group(lead.category_key)
+    signals = (lead.signals or "").lower()
+    domains = {e.rsplit("@", 1)[-1].lower() for e in lead.emails if "@" in e}
+    from .leads import FREE_MAIL
+
+    if not (lead.website or "").strip() and domains and domains <= FREE_MAIL:
+        return "website"                 # no website anywhere, and a gmail-type address: really none
+    if "runs " in signals and " ads" in signals and "live chat on website" not in signals:
+        return "speed"
+    if "no online booking seen" in signals and group in CALL_GROUPS:
+        return "receptionist"
+    return ""
 
 
 # ------------------------------------------------------------------------------------------------- the e-mails
@@ -356,12 +524,22 @@ def group_words(o: dict, group: str) -> dict:
     return {**GROUPS["default"], **GROUPS.get(group, {}), **((o.get("hooks") or {}).get(group) or {})}
 
 
+def words_for(lead, o: dict) -> tuple[str, dict]:
+    """(the offer, the words) for one business: its kind's words, or the offer its website signals call for."""
+    group = category_group(lead.category_key)
+    g = group_words(o, group)
+    offer = offer_for(lead, o)
+    if offer:
+        g = {**g, **OFFERS[offer]}
+    return offer or g.get("offer", "retention"), g
+
+
 def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     """Everything a template can use for one lead. o = the outreach config."""
     pack = PACKS.get(lead.country or "US", PACKS["US"])
     t = texts(o, pack.language)
     s = o["sender"]
-    g = group_words(o, category_group(lead.category_key))
+    offer, g = words_for(lead, o)
     seed = lead.key
     name = (mailbox_name or s.get("name") or "").strip()
     first = lead.first_name
@@ -382,7 +560,9 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     if s.get("booking_link"):
         ctx["booking_line"] = f" You can pick a time here: {s['booking_link']}"
     ctx["greeting"] = render(pick(t["greeting_named"] if first else t["greeting_team"], seed + "|g"), ctx)
-    if usp and 20 <= len(usp) <= 90:          # a longer line would take the e-mail over 90 words
+    if offer_for(lead, o) in SEEN:            # what we saw on (or missing from) their website, and only then
+        ctx["intro"] = render(pick(SEEN[offer], seed + "|i"), ctx)
+    elif usp and 20 <= len(usp) <= 90:          # a longer line would take the e-mail over 90 words
         ctx["intro"] = render(pick(t["intro_usp"], seed + "|i"), ctx)
     else:
         ctx["intro"] = render(pick(t["intro_plain"] if place else t["intro_noplace"], seed + "|i"), ctx)
@@ -409,7 +589,7 @@ def first_attachment(o: dict) -> bool:
 def subject_for(lead, o: dict) -> str:
     pack = PACKS.get(lead.country or "US", PACKS["US"])
     t = texts(o, pack.language)
-    options = t.get("subjects") or group_words(o, category_group(lead.category_key))["subjects"]
+    options = t.get("subjects") or words_for(lead, o)[1]["subjects"]
     return pack.rules.subject_prefix + render(pick(options, lead.key + "|s"), {"business": lead.business})
 
 

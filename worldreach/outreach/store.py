@@ -77,6 +77,9 @@ class Store:
         self.conn.execute("PRAGMA journal_mode=DELETE")
         self.conn.execute("PRAGMA synchronous=FULL")
         self.conn.executescript(SCHEMA)
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(threads)")}
+        if "offer" not in cols:          # 17 Dec 2026: which offer the first e-mail made (replies per offer)
+            self.conn.execute("ALTER TABLE threads ADD COLUMN offer TEXT")
         self._depth = 0
 
     @contextmanager

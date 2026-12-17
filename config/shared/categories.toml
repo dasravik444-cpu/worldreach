@@ -188,3 +188,77 @@ osm = ['["sport"="soccer"]["leisure"="pitch"]', '["sport"="swimming"]', '["leisu
 overture = ["soccer_field", "sports_club_and_league", "swimming_pool", "swimming_lessons", "tennis_court",
             "*soccer*", "*football*", "*futsal*", "swimming_*", "*swim_school*", "*swimming_school*", "*aquatic*",
             "*tennis*", "*padel*", "*pickleball*", "*sports_club*"]
+
+# ---- Added 17 Dec 2026 (the owner: "a broader base and types of clients since the brochure update"). The 21
+# automations (brochure page 2) also sell to offices that win clients by phone, e-mail and proposals, not only to
+# shops: an AI receptionist and instant replies for law firms and agents, onboarding and payment reminders for
+# accountants, proposal pages and a CRM for agencies. Research (17 Dec 2026): law firms, home services and real estate
+# answer cold e-mail best; a Clio study found 67% of law firms never answered an e-mailed enquiry.
+# Health care stays out (US patient-data rules): clinics are Clinic Growth's.
+
+[[categories]]
+key = "legal"
+label = "Law firm / Solicitor"
+queries = ["law firm", "attorney", "solicitor"]
+match = ["law firm", "lawyer", "attorney", "solicitor", "legal services", "law office", "law group", "barrister",
+         "notary", "immigration law", "family law", "personal injury"]
+osm = ['["office"="lawyer"]', '["office"="notary"]']
+overture = ["lawyer", "attorney", "law_firm", "legal_services", "notary_public", "*lawyer*", "*attorney*", "*_law",
+            "*law_firm*", "*solicitor*", "*legal_serv*", "*notar*"]
+
+[[categories]]
+key = "accounting"
+label = "Accountant / Bookkeeper / Tax"
+queries = ["accountant", "bookkeeping", "tax preparation"]
+match = ["accountant", "accounting", "bookkeep", "tax prep", "tax service", "tax advis", "cpa", "chartered accountant",
+         "payroll service"]
+osm = ['["office"="accountant"]', '["office"="tax_advisor"]']
+overture = ["accountant", "accounting", "bookkeeper", "tax_services", "tax_preparation", "*accountant*", "*accounting*",
+            "*bookkeep*", "*tax_prep*", "*tax_serv*", "*tax_advis*", "*payroll*"]
+
+[[categories]]
+key = "insurance_finance"
+label = "Insurance agency / Mortgage broker / Financial adviser"
+queries = ["insurance agency", "mortgage broker", "financial advisor"]
+match = ["insurance", "mortgage", "financial advis", "financial plan", "wealth", "broker"]
+osm = ['["office"="insurance"]', '["office"="financial_advisor"]', '["office"="financial"]']
+overture = ["insurance_agency", "mortgage_broker", "financial_advising", "financial_planning", "*insurance_agen*",
+            "*insurance_broker*", "*mortgage*", "*financial_advis*", "*financial_plan*", "*wealth_manag*"]
+
+[[categories]]
+key = "agency"
+label = "Marketing / Design / Web agency, consultancy"
+queries = ["marketing agency", "web design agency", "business consultant"]
+match = ["marketing agency", "digital agency", "advertising agency", "creative agency", "branding", "web design",
+         "graphic design", "consultancy", "consulting", "business consultant", "seo agency"]
+osm = ['["office"="advertising_agency"]', '["office"="consulting"]', '["office"="graphic_design"]']
+overture = ["marketing_agency", "advertising_agency", "web_designer", "graphic_designer", "business_consulting",
+            "*marketing_agen*", "*advertising_agen*", "*web_design*", "*graphic_design*", "*business_consult*",
+            "*branding*", "*seo_*", "*public_relations*"]
+
+[[categories]]
+key = "recruitment"
+label = "Recruitment / Staffing agency"
+queries = ["recruitment agency", "staffing agency"]
+match = ["recruit", "staffing", "employment agency", "headhunt", "talent", "placement"]
+osm = ['["office"="employment_agency"]']
+overture = ["employment_agencies", "*employment_agen*", "*staffing*", "*recruit*", "*headhunt*", "*temp_agen*"]
+
+[[categories]]
+key = "property"
+label = "Property management / Letting agent"
+queries = ["property management", "letting agent"]
+match = ["property management", "property manager", "letting", "lettings", "rental management", "block management",
+         "hoa management"]
+osm = ['["office"="property_management"]']
+overture = ["property_management", "*property_manag*", "*letting_agen*", "*rental_manag*", "*hoa_manag*"]
+
+[[categories]]
+key = "design_build"
+label = "Architect / Interior designer / Builder"
+queries = ["architect", "interior designer", "home builder"]
+match = ["architect", "interior design", "interior designer", "home builder", "custom home", "kitchen design",
+         "design build", "renovation"]
+osm = ['["office"="architect"]', '["craft"="builder"]']
+overture = ["architect", "interior_design", "home_developer", "*architect*", "*interior_design*", "*home_builder*",
+            "*custom_home*", "*kitchen_design*", "*renovation*"]
