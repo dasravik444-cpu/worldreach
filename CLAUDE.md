@@ -26,3 +26,5 @@ commands to type, one per line, and say what each does. They want straight answe
   4), an Outlook one later. Markets: USA, Canada (English-speaking provinces, not Quebec) and Europe (UK and Ireland
   now; other EU countries only after their cold e-mail law is checked). The brochure has a third page listing the 20
   automations we sell, plus custom automations on request.
+- Sending hours (owner, 18 Dec 2026): every e-mail, follow-ups too, 9:00-17:00 at the business in its own time zone
+  (each city's timezone), Monday to Friday there; due e-mails wait for the next hours. Don't widen it without the owner.
