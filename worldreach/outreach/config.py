@@ -29,8 +29,8 @@ DEFAULTS: dict = {
         "enabled": True,
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
         "follow_up_days": [4, 9],
-        # The business's own office hours, in its own time zone.
-        "window_start": "08:30", "window_end": "16:30", "days": ["mon", "tue", "wed", "thu", "fri"],
+        # The business's own office hours, in its own time zone (owner, 18 Dec 2026: 9 AM to 5 PM where the business is).
+        "window_start": "09:00", "window_end": "17:00", "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates
         "day_tz": "America/New_York",     # the "day" of the daily limits (its midnight is quiet in the US and Europe)
         "min_gap_seconds": 45, "max_gap_seconds": 240,   # between two e-mails of the same mailbox
