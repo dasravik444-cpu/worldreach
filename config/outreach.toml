@@ -10,9 +10,13 @@ follow_up_days = [4, 9]
 # No PDF on the first e-mail (relaunch, 11 Dec 2026, reversing the 1 Dec choice): the 3-page overview goes only to
 # businesses that answer "yes" ([auto_reply]). "brochure" would attach it to every first e-mail again.
 attachment = ""
-# The business's own office hours, in its own time zone, on its working days.
-window_start = "08:30"
-window_end = "16:30"
+# The business's own office hours, in its own time zone, on its working days. The owner (18 Dec 2026): every e-mail,
+# follow-ups too, between 9 AM and 5 PM at the business, wherever it is. Each lead's city gives its time zone, so a
+# New York gym gets it 9-5 New York time (19:30-03:30 India time in winter, 18:30-02:30 in summer), a London one 9-5
+# London time (14:30-22:30 India time in winter, 13:30-21:30 in summer); summer time is worked out by itself. An e-mail
+# due outside these hours waits for the next one. Weekends: no e-mails on Saturday and Sunday at the business.
+window_start = "09:00"
+window_end = "17:00"
 days = ["mon", "tue", "wed", "thu", "fri"]
 # Nothing goes out on these dates (public holidays in the US and UK).
 skip_dates = ["2026-11-26", "2026-11-27", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-28", "2026-12-31",

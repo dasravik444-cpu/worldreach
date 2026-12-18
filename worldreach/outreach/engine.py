@@ -171,6 +171,24 @@ class Engine:
 
     def _hours_left(self) -> int:
         """Hourly runs still to come today in which some market is in its office hours (at least 1)."""
+        return max(1, math.ceil(self._open_seconds_left() / 3600))
+
+    def _run_seconds(self) -> tuple[float, float]:
+        """(sending time this run has, sending time of all of today's hourly runs from now on together), in seconds.
+        A run stops when the last office closes (owner, 18 Dec 2026: 9 to 5 at the business), so the day's last run
+        can be short (16:35 has 25 minutes before 17:00); it gets a share of the day's e-mails to match."""
+        budget = float(self.o["email"]["run_budget_minutes"]) * 60
+        left = self._open_seconds_left()
+        if left <= 0:
+            return budget, budget
+        total, k = 0.0, 0
+        while k * 3600 < left:
+            total += min(budget, left - k * 3600)
+            k += 1
+        return min(budget, left), total
+
+    def _open_seconds_left(self) -> float:
+        """Seconds until the last office of today closes (0 when none is open later today)."""
         e = self.o["email"]
         now = self.now()
         latest = now
@@ -186,7 +204,7 @@ class Engine:
                                 microsecond=0)
             if self._day(end.timestamp()) == self._day():
                 latest = max(latest, end.timestamp())
-        return max(1, math.ceil((latest - now) / 3600))
+        return latest - now
 
     def _sender_problem(self) -> str:
         s = self.o["sender"]
@@ -444,7 +462,7 @@ class Engine:
         """What each usable mailbox may send in this run: its share of what is left of today's limit."""
         e = self.o["email"]
         day, now = self._day(), self.now()
-        hours = self._hours_left()
+        this_run, all_runs = self._run_seconds()
         out: dict[str, int] = {}
         for box in self.usable:
             if not self.live:           # a dry run looks without fixing the day's limit or starting the warm-up
@@ -460,9 +478,9 @@ class Engine:
                 self.notes.append(f"{box.address}: sending paused until {fmt_local(e['day_tz'], until)} ({why})")
             # this run's share of what is left of today, never more than fits into the run at the smallest gap, and
             # never past the provider's ceiling for any 24 hours
-            budget = float(e["run_budget_minutes"]) * 60
+            budget = this_run
             fits = int(0.95 * budget / float(e["min_gap_seconds"]))
-            n = min(int(e["max_per_run"]), fits, math.ceil(left / hours),
+            n = min(int(e["max_per_run"]), fits, math.ceil(left * this_run / all_runs),
                     ramp.room_24h(self.store, self.o, box, now, ahead=0.8 * budget)) if left > 0 else 0
             out[box.key] = min(n, left)
         if self.max_emails is not None:         # a test by hand: exactly that many in all, now
@@ -657,12 +675,14 @@ class Engine:
         for item in items:
             queues.setdefault(item.box, []).append(item)
         started = self.now()
+        manual = self.max_emails is not None
         budget = float(e["run_budget_minutes"]) * 60
+        if not manual and self._open_seconds_left() > 0:
+            budget = min(budget, self._open_seconds_left())     # done before the last office closes
         lo, hi = float(e["min_gap_seconds"]), float(e["max_gap_seconds"])
         # each mailbox's list spread over nine tenths of the run's time (the rest is room for slow answers)
         even = {b: min(hi, max(lo, 0.9 * budget / max(1, len(q)))) for b, q in queues.items()}
         next_at = {b: started + i * lo / max(1, len(queues)) for i, b in enumerate(queues)}
-        manual = self.max_emails is not None
         temp_failures: dict[str, int] = {}
         while any(queues.values()):
             box_key = min((b for b in queues if queues[b]), key=lambda b: next_at[b])
