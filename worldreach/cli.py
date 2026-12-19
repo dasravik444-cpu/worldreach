@@ -92,6 +92,16 @@ def city_db(code: str, city: str) -> Path:
     return S.data_dir() / f"{code}-{city}.sqlite"
 
 
+def load_peers(settings: dict):
+    """The other robots' memories (read-only), so no business gets a first e-mail from two of them."""
+    from .outreach import peers
+
+    p = peers.load(settings)
+    for problem in p.problems:
+        print(f"Note: another robot's memory could not be read ({problem}); its businesses are not double-checked.")
+    return p
+
+
 def load_all(need_markets: bool = True):
     settings = S.load()
     S.export(settings)
@@ -264,7 +274,7 @@ def cmd_emails(a) -> int:
     max_emails = 0 if a.check else a.max
     store = open_store()
     try:
-        eng = Engine(o, store, S.mailboxes(settings), markets, sheet_id=settings.get("WR_SHEET_ID", ""), live=live,
+        eng = Engine(o, store, S.mailboxes(settings), markets, peers=load_peers(settings), sheet_id=settings.get("WR_SHEET_ID", ""), live=live,
                      max_emails=max_emails, bcc=a.copy_to, only_box=a.box)
         code, summary = eng.run()
     finally:
@@ -294,7 +304,7 @@ def cmd_test(a) -> int:
     settings, o, markets = load_all()
     store = open_store()
     try:
-        eng = Engine(o, store, S.mailboxes(settings), markets, sheet_id=settings.get("WR_SHEET_ID", ""), live=True,
+        eng = Engine(o, store, S.mailboxes(settings), markets, peers=load_peers(settings), sheet_id=settings.get("WR_SHEET_ID", ""), live=True,
                      only_box=a.box, test_to=a.addresses)
         code, summary = eng.run()
     finally:
@@ -367,12 +377,19 @@ def city_order(codes: list[str]) -> list[tuple[str, str]]:
     return out
 
 
-def next_cities(codes: list[str], n: int = 1) -> list[tuple[str, str]]:
+def my_cities(codes: list[str], terr: list[str] | None = None) -> list[tuple[str, str]]:
+    """The cities this robot works: its territory (TERRITORY in settings.txt) within its markets, else all of them."""
+    from . import instance as I
+
+    return I.cities_in(city_order(codes), terr)
+
+
+def next_cities(codes: list[str], n: int = 1, terr: list[str] | None = None) -> list[tuple[str, str]]:
     """A city whose search is under way first (it is finished before another starts), then cities never searched,
-    then the one searched longest ago."""
+    then the one searched longest ago - within this robot's territory."""
     from leadgen.progress import city_progress
 
-    order = city_order(codes)
+    order = my_cities(codes, terr)
 
     def rank(item: tuple[int, tuple[str, str]]) -> tuple:
         i, (code, city) = item
@@ -399,7 +416,7 @@ def cmd_leads(a) -> int:
             print(f"Unknown city {a.city!r}. Write it as  us/austin  or  gb/manchester  (see config/<market>/fleet.toml).")
             return 2
     else:
-        wanted = next_cities(o["markets"], a.count)
+        wanted = next_cities(o["markets"], a.count, o.get("territory"))
     worst = 0
     for code, city in wanted:
         print(f"City: {city} ({code}) - {a.minutes:.0f} min search + {a.hunt_minutes:.0f} min e-mail hunt")
@@ -429,7 +446,7 @@ def not_yet_hunted(db: Path) -> int:
 
 def cmd_hunt(a) -> int:
     _settings, o, _ = load_all(need_markets=False)
-    todo = sorted(((not_yet_hunted(city_db(c, city)), c, city) for c, city in city_order(o["markets"])
+    todo = sorted(((not_yet_hunted(city_db(c, city)), c, city) for c, city in my_cities(o["markets"], o.get("territory"))
                    if city_db(c, city).exists()), reverse=True)
     todo = [t for t in todo if t[0]]
     if not todo:
@@ -481,7 +498,10 @@ def status_text(now: float | None = None) -> str:
     day = datetime.fromtimestamp(now, get_tz(tz)).date().isoformat()
     lines = [f"Mode: {'LIVE - e-mails go out' if o['mode'] == 'live' else 'dry-run - nothing is sent (LIVE=yes in  wr settings  switches it on)'}"
              + ("" if o["email"]["enabled"] else "   [e-mail sending switched off in config/outreach.toml]"),
-             f"Markets: {', '.join(o['markets'])}", "", "Mailboxes:"]
+             f"Robot: {o['robot']['label']} ({o['robot']['id']})",
+             f"Markets: {', '.join(o['markets'])}",
+             "First e-mails and lead search: " + (", ".join(o["territory"]) if o.get("territory") else
+                                                  "every city of these markets"), "", "Mailboxes:"]
     boxes = S.mailboxes(settings)
     if not outreach_db().exists():
         lines.append("  (no e-mail sent yet)" if boxes else "  none in the settings yet (wr settings)")
@@ -528,7 +548,7 @@ def status_text(now: float | None = None) -> str:
         lines.append(f"  {code}/{city:<16} {e:>6} / {n:<6}  searched {pct}%")
     if counts:
         lines.append(f"  total: {sum(c[3] for c in counts)} with an e-mail address")
-    nxt = next_cities(o["markets"], 1)
+    nxt = next_cities(o["markets"], 1, o.get("territory"))
     if nxt:
         lines.append(f"  next lead search: {nxt[0][0]}/{nxt[0][1]}")
     return "\n".join(lines)

@@ -44,6 +44,8 @@ MARKETS = {
         ("san-francisco", "San Francisco", ["SF", "Oakland", "Berkeley", "Bay Area"], (37.7749, -122.4194), 20, P, "SFO"),
         ("san-jose", "San Jose", ["Silicon Valley", "Santa Clara", "Sunnyvale"], (37.3382, -121.8863), 20, P, "SJC"),
         ("los-angeles", "Los Angeles", ["LA", "Hollywood", "Santa Monica", "Pasadena", "Long Beach"], (34.0522, -118.2437), 35, P, "LAX"),
+        ("columbus", "Columbus", ["Columbus OH", "Dublin OH", "Westerville"], (39.9612, -82.9988), 20, E, "CMH"),
+        ("indianapolis", "Indianapolis", ["Indy", "Carmel", "Fishers"], (39.7684, -86.1581), 20, "America/Indiana/Indianapolis", "IND"),
         ("new-york", "New York", ["New York City", "NYC", "Manhattan", "Brooklyn", "Queens", "Bronx"], (40.7128, -74.0060), 25, E, "NYC"),
     ],
     "gb": [

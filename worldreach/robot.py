@@ -425,6 +425,34 @@ def run_job(job: Job, slot: float, settings: dict, st: dict) -> bool:
     return updated
 
 
+STATS_EVERY_S = 900
+_stats = {"last": 0.0}
+
+
+def refresh_stats(settings: dict, now: float | None = None) -> None:
+    """data/stats.json every 15 minutes, so the "last 24 hours" numbers stay true also when no e-mail run comes
+    (nights, weekends). Never stops the robot: a problem is logged and tried again next time."""
+    now = time.time() if now is None else now
+    if now - _stats["last"] < STATS_EVERY_S:
+        return
+    _stats["last"] = now
+    db = data() / "outreach.sqlite"
+    if not db.exists():
+        return
+    try:
+        from .outreach import config as C
+        from .outreach import stats
+        from .outreach.store import Store
+
+        store = Store(str(db))
+        try:
+            stats.write(store, C.load(settings=settings), now)
+        finally:
+            store.close()
+    except Exception as exc:  # noqa: BLE001 - the widget's numbers must never stop the robot
+        log(f"stats file not written: {exc}")
+
+
 def serve() -> int:
     """Run the timetable until  wr off  (data/robot.stop). One copy at a time."""
     data().mkdir(parents=True, exist_ok=True)
@@ -445,6 +473,7 @@ def serve() -> int:
         settings = S.load()
         _watch["url"] = heartbeat_url(settings)
         beat(st)
+        refresh_stats(settings)
         due = pick_due(time.time(), st, settings)
         if due and run_job(due[0], due[1], settings, st):
             log("robot restarts with the new version")

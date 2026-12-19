@@ -24,11 +24,15 @@ if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = yes ]; then
 else bad "the robots stop when the window closes:  sudo loginctl enable-linger $USER"; fi
 
 head_ "The robots"
-for id in wr ar cg cgw pp; do
+CONF_DIR="${ROBOTS_CONF_DIR:-$HOME/.config/robots}"
+for id in wr wr2 wr3 ar cg cgw pp; do
   case "$id" in
-    wr) f=worldreach ;; ar) f=review-leads ;; cg) f=clinicgrowth ;; cgw) f=clinicgrowth-intl ;; pp) f=plant-parlour-v2 ;;
+    wr) f=worldreach ;; wr2) f=worldreach-2 ;; wr3) f=worldreach-3 ;; ar) f=review-leads ;; cg) f=clinicgrowth ;;
+    cgw) f=clinicgrowth-intl ;; pp) f=plant-parlour-v2 ;;
   esac
   dir="$ROBOTS_DIR/$f"
+  case "$id" in wr2|wr3) [ -d "$dir/.git" ] || continue ;; esac          # made by  robots intl go
+  if [ -f "$CONF_DIR/retired-$id" ]; then ok "$id: retired (replaced by Aurenflow International 2/3)"; continue; fi
   if [ ! -d "$dir/.git" ]; then bad "$id: not installed (bash $KIT/install.sh)"; continue; fi
   if [ "$id" = pp ]; then settings="$PP_HOME/settings.env"; status="$PP_HOME/status.json"
   else settings="$dir/settings.txt"; status="$dir/data/robot-status.json"; fi
