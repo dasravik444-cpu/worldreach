@@ -381,10 +381,12 @@ class Engine:
     # ------------------------------------------------------------------ inboxes
     def _check_inboxes(self) -> None:
         threads = self.store.q("SELECT email, msgids FROM threads")
-        if not threads:
+        handover = self.peers.handover if self.peers else {}
+        if not threads and not handover:
             return                      # nothing ever sent: no replies to read (and no hourly logins)
-        known = {t["email"] for t in threads}
-        msgids = {m: t["email"] for t in threads for m in self.store.msgids(t)}
+        known = {t["email"] for t in threads} | set(handover)
+        msgids = {**(self.peers.handover_msgids if self.peers else {}),
+                  **{m: t["email"] for t in threads for m in self.store.msgids(t)}}
         for box in self.usable:
             cursor = self.store.box(box.key).get("cursor") or {}
             try:
@@ -404,6 +406,9 @@ class Engine:
     def _inbox_event(self, box, ev) -> None:
         now = self.now()
         t = self.store.thread(ev.email)
+        if t is None and self.peers and ev.email in self.peers.handover:
+            self._handover_event(box, ev, self.peers.handover[ev.email])
+            return
         lead = self.by_key.get(t["lead_key"]) if t else None
         if ev.kind == "bounce":
             if t and t["stage"] != "bounced":
@@ -446,6 +451,22 @@ class Engine:
         self.new_replies.append({"email": ev.email, "kind": ev.reply_kind, "text": ev.text, "lead": lead, "box": box.address,
                                  "lead_key": t["lead_key"], "lead_id": t["lead_id"], "business": t["business"],
                                  "overview": overview})
+
+    def _handover_event(self, box, ev, h: dict) -> None:
+        """A clinic robot's conversation (retired 19 Dec 2026, peers.py) answered in a mailbox we took over: the
+        owner gets the reply alert as before and a "no" goes on our Do Not Contact list. We send the clinic nothing."""
+        if ev.kind == "bounce":
+            self.store.suppress(ev.email, "email", "bounced (address does not exist)", "bounce")
+            return
+        if ev.reply_kind == "auto":
+            return
+        if ev.reply_kind == "negative":
+            self.store.suppress(ev.email, "email", "asked not to be contacted", "reply")
+        self.stats["clinic_replies"] = self.stats.get("clinic_replies", 0) + 1
+        self.new_replies.append({"email": ev.email, "kind": ev.reply_kind, "text": ev.text, "lead": None,
+                                 "box": box.address, "lead_key": h.get("lead_key", ""), "lead_id": "",
+                                 "business": h.get("business") or ev.email, "overview": False,
+                                 "handover": h.get("robot", "")})
 
     def _send_overview(self, box, lead: Lead | None, t, text: str) -> bool:
         """A plain "yes, send it": the overview PDF goes back at once, in the same conversation, from the mailbox
@@ -1079,6 +1100,8 @@ class Engine:
                          f"  Phone: {display_phone(nums[0]) if nums else 'not listed'}\n"
                          f"  They wrote: {snippet(r['text'], 400)}"
                          + ("\n  The overview PDF went back to them automatically." if r["overview"] else "")
+                         + (f"\n  A conversation of the old clinic robot ({r['handover']}): this robot sends them "
+                            "nothing, answer them yourself." if r.get("handover") else "")
                          + self._ai_help(r))
         body = ""
         if lines:

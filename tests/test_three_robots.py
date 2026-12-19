@@ -227,3 +227,42 @@ def test_switch_takes_the_lead_databases_of_the_territory_only(tmp_path):
     f.write_text("MARKETS=us,gb,ie\nLIVE=yes\n")
     assert intl.set_setting(f, "TERRITORY", "us-east") and not intl.set_setting(f, "TERRITORY", "us-east")
     assert f.read_text().splitlines() == ["MARKETS=us,gb,ie", "LIVE=yes", "TERRITORY=us-east"]
+
+
+def test_clinic_replies_in_a_taken_over_mailbox_still_reach_the_owner_and_get_nothing_back(tmp_path):
+    """Owner, 19 Dec 2026 ("switch now, stop clinics"): the clinic conversations get no more e-mails, but a clinic
+    that answers one of the mailboxes wr2/wr3 took over still reaches the owner, and a "no" goes on Do Not Contact."""
+    from worldreach.mail.base import InboxEvent, body_text
+
+    me = tmp_path / "worldreach-2"
+    me.mkdir()
+    clinic = tmp_path / "clinicgrowth"
+    (clinic / "data").mkdir(parents=True)
+    s = Store(str(clinic / "data" / "outreach.sqlite"))
+    for email, name in (("dr.rao@smileclinic.co.uk", "Smile Dental"), ("info@skinlab.co.uk", "Skin Lab"),
+                        ("gone@oldclinic.co.uk", "Old Clinic")):
+        s.conn.execute("INSERT INTO threads(email, lead_key, business, domain, stage, msgids, updated_at) "
+                       "VALUES(?,?,?,?,?,?,1)", (email, "k-" + name, name, email.split("@")[1], "active",
+                                                 json.dumps([f"<{name.replace(' ', '')}@mail>"])))
+    s.conn.commit()
+    s.close()
+    peers = P.load({}, me)
+    assert "dr.rao@smileclinic.co.uk" in peers.handover and peers.handover_msgids["<SmileDental@mail>"]
+    clock = Clock()
+    store = Store(str(tmp_path / "mine.sqlite"))                 # wr2's own memory: nothing written yet
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    mb.inbox += [InboxEvent("reply", "dr.rao@smileclinic.co.uk", "positive", "Yes, send me the details please."),
+                 InboxEvent("reply", "info@skinlab.co.uk", "negative", "Please remove us."),
+                 InboxEvent("reply", "gone@oldclinic.co.uk", "auto", "Out of office")]
+    eng = engine(store, clock, [box(1)], {mb.address: mb}, leads=[], o=_o(None), max_emails=0, peers=peers)
+    eng.run()
+    assert mb.scans == 1                                         # read although this robot never wrote to anyone
+    to = mb.to()
+    assert not {"dr.rao@smileclinic.co.uk", "info@skinlab.co.uk", "gone@oldclinic.co.uk"} & set(to)  # nothing back
+    alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
+    assert len(alert) == 1
+    text = body_text(alert[0])
+    assert "Smile Dental (dr.rao@smileclinic.co.uk)" in text and "Yes, send me the details" in text
+    assert "old clinic robot (clinicgrowth)" in text and "Skin Lab" not in text and "Old Clinic" not in text
+    assert "info@skinlab.co.uk" in store.suppressed_values()
+    assert not store.one("SELECT 1 FROM threads")                # no conversation started with any clinic
