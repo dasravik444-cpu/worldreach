@@ -151,7 +151,7 @@ def test_a_plain_yes_gets_the_overview_at_once_and_the_owner_is_told(tmp_path, m
     text = body_text(overview[0])                      # it closes on a call (Ravik, 19 Dec 2026)
     assert "quick 5-minute call" in text and "short Google Meet" in text
     phone = o["sender"]["phone"]
-    assert (f"call me on {phone}" in text) if phone else ("by phone or a short Google Meet" in text)
+    assert (f"call or WhatsApp me on {phone}" in text) if phone else ("by phone or a short Google Meet" in text)
     alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
     assert len(alert) == 1 and "2 new replies" in str(alert[0]["Subject"])
     assert "overview PDF went back to them automatically" in body_text(alert[0])
