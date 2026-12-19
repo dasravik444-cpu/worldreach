@@ -57,7 +57,7 @@ def test_cities_are_searched_market_by_market_and_one_under_way_is_finished_firs
     monkeypatch.setenv("WR_DATA_DIR", str(tmp_path))
     order = cli.city_order(["us", "gb", "ie"])
     assert order[:4] == [("us", "austin"), ("gb", "manchester"), ("ie", "dublin"), ("us", "nashville")]
-    assert len(order) == 28 + 14 + 4
+    assert len(order) == 30 + 14 + 4                 # 30 US cities since Columbus and Indianapolis (19 Dec 2026)
     assert cli.next_cities(["us", "gb"], 2) == [("us", "austin"), ("gb", "manchester")]
     (tmp_path / "us-austin.sqlite").write_bytes(b"")                   # searched before (and nothing open)
     assert cli.next_cities(["us", "gb"], 1) == [("gb", "manchester")]

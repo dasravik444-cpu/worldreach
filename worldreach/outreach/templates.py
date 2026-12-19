@@ -254,6 +254,41 @@ GROUPS: dict[str, dict] = {
         "math": "if {business} gets 20 enquiries a month and wins 2 more of them, that is 2 more projects",
         "fact": "It is built around the tools you already use, and nothing goes to a client before you approve it.",
     },
+    # Added 19 Dec 2026 (the owner: "every kind of business on the map").
+    "tech": {
+        "audience": "software and IT companies", "people": "clients", "topic": "new enquiries and proposals",
+        "offer": "proposals",
+        "subjects": ["new enquiries at {business}", "{business}: from first call to signed client",
+                     "a question about {business}"],
+        "pain": ["Most IT firms lose hours every week writing proposals and chasing enquiries that look much alike."],
+        "what": "We build an AI system that replies to new enquiries at once and turns your call notes into a "
+                "proposal, ready for you to check.",
+        "math": "if {business} writes 6 proposals a month at 3 hours each, that is about 15 hours back every month",
+        "fact": "It is built around the tools you already use, and nothing goes to a client before you approve it.",
+    },
+    "office": {
+        "audience": "engineering and business service firms", "people": "clients", "topic": "quotes and enquiries",
+        "offer": "proposals",
+        "subjects": ["quotes at {business}", "{business}: enquiries and quotes", "a question about {business}"],
+        "pain": ["Most firms answer new enquiries and write quotes in the evening, after the client has asked "
+                 "someone else."],
+        "what": "We set up a system that answers every enquiry at once and drafts the quote from your notes for you "
+                "to check.",
+        "math": "if {business} gets 20 enquiries a month and wins 2 more of them, that is 2 more jobs a month",
+        "fact": "It works with the tools you already use, and nothing goes to a client before you approve it.",
+    },
+    "logistics": {
+        "audience": "moving, storage and rental companies", "people": "customers", "topic": "answering every quote "
+        "request", "offer": "speed",
+        "subjects": ["quote requests at {business}", "{business}: answering new enquiries",
+                     "a question about {business}"],
+        "pain": ["People who need a mover, a unit or a rental usually ask two or three companies and book the first "
+                 "that answers."],
+        "what": "We set up a system that answers every call and quote request within a minute, day and night.",
+        "math": "if {business} gets 40 quote requests a month and wins 4 more of them, that is 4 more jobs a month",
+        "fact": "It works with your phone number and tools as they are, and you approve every message before it goes "
+                "live.",
+    },
     "default": {
         "audience": "local businesses", "people": "customers", "topic": "bringing past customers back",
         "offer": "retention",
@@ -276,6 +311,9 @@ _GROUP_WORDS = {
     "recruitment": ("recruitment",),
     "property": ("property",),
     "design": ("design_build",),
+    "tech": ("tech",),
+    "office": ("office",),
+    "logistics": ("logistics",),
     "sports": ("sports_club", "football", "soccer", "tennis", "padel"),
     "martial": ("martial", "karate", "judo", "taekwondo", "jiu"),
     "fitness": ("gym", "fitness", "yoga", "pilates", "studio", "dance", "crossfit", "boxing", "climb", "swim"),
@@ -284,7 +322,7 @@ _GROUP_WORDS = {
     "hotel": ("hotel", "guest", "bnb", "hostel", "motel", "inn", "resort", "lodg"),
     "pets": ("pet", "vet", "groom", "kennel"),
     "auto": ("auto", "garage", "car_wash", "car", "detail", "tire"),
-    "home": ("home_services", "plumb", "electric", "hvac", "roof", "landscap", "cleaning"),
+    "home": ("home_services", "trades", "plumb", "electric", "hvac", "roof", "landscap", "cleaning"),
     "retail": ("retail", "florist", "boutique", "jewel", "gift"),
     "events": ("events", "photo", "wedding", "venue"),
     "learning": ("learning", "school", "tutor"),
@@ -293,7 +331,8 @@ _GROUP_WORDS = {
 }
 
 
-_EXACT = {"legal", "accounting", "finance", "agency", "recruitment", "property", "design"}
+_EXACT = {"legal", "accounting", "finance", "agency", "recruitment", "property", "design", "tech", "office",
+          "logistics"}
 
 
 def category_group(key: str) -> str:
@@ -358,7 +397,7 @@ SEEN = {
                 "When I looked {business} up, I couldn't find a website for it."],
 }
 # Kinds of business where a missed call is a lost booking: they get the receptionist when no online booking is seen.
-CALL_GROUPS = {"home", "legal", "property", "auto", "pets", "realestate", "design", "finance"}
+CALL_GROUPS = {"home", "legal", "property", "auto", "pets", "realestate", "design", "finance", "logistics"}
 
 
 def offer_for(lead, o: dict | None = None) -> str:

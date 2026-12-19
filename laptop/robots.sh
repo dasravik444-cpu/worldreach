@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # The robots on the laptop: one script, called by six names (laptop/install.sh makes them):
 #
-#   robots                 all five at once:  robots status | on | off | restart | doctor | import | ai | update
-#   wr  ar  cg  cgw  pp    one robot, with the same words as on the tablet:  wr status,  ar on,  cg log,  pp check ...
+#   robots                 all at once:  robots status | on | off | restart | doctor | import | ai | update | intl
+#   wr wr2 wr3 ar cg cgw pp  one robot, with the same words as on the tablet:  wr status,  ar on,  cg log,  pp check ...
+#
+# wr2 and wr3 (Aurenflow International 2 and 3) exist once  robots intl go  has made them from the clinic robots cg and
+# cgw, which are then retired (~/.config/robots/retired-cg): they stay off and leave the lists.
 #
 # Each robot runs as its own service (systemd, inside Windows' Ubuntu): it starts when the laptop starts, comes back by
 # itself if it ever stops, and stays off after  X off  until  X on . Nothing here sends an e-mail by itself.
@@ -17,7 +20,7 @@ if [ -f "$ENV_FILE" ]; then set -a; . "$ENV_FILE"; set +a; fi
 export ROBOT_HOST=laptop PYTHONUTF8=1
 PP_HOME="${PP_HOME:-$HOME/.plant-parlour}"
 SYSTEMCTL="${ROBOTS_SYSTEMCTL:-systemctl}"
-ALL="wr ar cg cgw pp"
+KNOWN="wr wr2 wr3 ar cg cgw pp"
 OLLAMA_URL="http://127.0.0.1:11434"
 
 say()  { printf '\033[1;32m%s\033[0m\n' "$*"; }
@@ -28,6 +31,8 @@ die()  { printf '\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
 robot() {
   case "$1" in
     wr)  NAME="WorldReach (Aurenflow International)"; REPO=worldreach;       FOLDER=worldreach;        KIND=runsh ;;
+    wr2) NAME="Aurenflow International 2 (UK, IE)";   REPO=worldreach;       FOLDER=worldreach-2;      KIND=runsh ;;
+    wr3) NAME="Aurenflow International 3 (US west)";  REPO=worldreach;       FOLDER=worldreach-3;      KIND=runsh ;;
     ar)  NAME="AR (Aurenflow India)";                REPO=review-leads;     FOLDER=review-leads;      KIND=ar ;;
     cg)  NAME="Clinic Growth India";                 REPO=clinic-growth;    FOLDER=clinicgrowth;      KIND=runsh ;;
     cgw) NAME="Clinic Growth World";                 REPO=clinic-growth;    FOLDER=clinicgrowth-intl; KIND=runsh ;;
@@ -37,6 +42,21 @@ robot() {
   ID="$1"
   DIR="$ROBOTS_DIR/$FOLDER"
   UNIT="robot-$1.service"
+}
+
+retired() { [ -f "$CONF_DIR/retired-$1" ]; }
+
+# The robots this laptop has: wr2/wr3 only once they exist, cg/cgw only until they are retired.
+all_ids() {
+  local id out=""
+  for id in $KNOWN; do
+    case "$id" in
+      wr2|wr3) robot "$id"; [ -d "$DIR/.git" ] || continue ;;
+      cg|cgw)  retired "$id" && continue ;;
+    esac
+    out="$out $id"
+  done
+  echo $out
 }
 
 unit_state() { "$SYSTEMCTL" --user is-active "$1" 2>/dev/null | head -n 1; }
@@ -92,6 +112,11 @@ switch_line() {
 }
 
 robot_on() {
+  if retired "$ID"; then
+    warn "$NAME was replaced by Aurenflow International 2/3 ($(cat "$CONF_DIR/retired-$ID")): it stays off."
+    warn "(To use it again: rm $CONF_DIR/retired-$ID  - but never with the same mailboxes as wr2/wr3.)"
+    return 1
+  fi
   installed || die "$NAME is not installed on this laptop yet:  bash $KIT/install.sh"
   if [ -f "$CONF_DIR/moved-out" ]; then
     warn "The robots' memory is on the tablet now ($(cat "$CONF_DIR/moved-out")). Running them here as well would"
@@ -338,9 +363,10 @@ export_all() {
 }
 
 # ------------------------------------------------------------------ main
+ALL="$(all_ids)"
 me="$(basename "$0")"
 case "$me" in
-  wr|ar|cg|cgw|pp) one_robot "$me" "$@"; exit $? ;;
+  wr|wr2|wr3|ar|cg|cgw|pp) one_robot "$me" "$@"; exit $? ;;
 esac
 
 cmd="${1:-status}"; [ $# -gt 0 ] && shift
@@ -354,10 +380,12 @@ case "$cmd" in
   import)   python3 "$KIT/import_tablet.py" "$@" && rm -f "$CONF_DIR/moved-out" ;;
   export)   export_all ;;
   ai)       ai "$@" ;;
-  wr|ar|cg|cgw|pp) one_robot "$cmd" "$@" ;;
+  intl)     python3 "$KIT/intl.py" "$@" ;;
+  stats)    for id in $ALL; do robot "$id"; f="$DIR/data/stats.json"; [ "$KIND" = runsh ] && [ -f "$f" ] && echo "$f"; done ;;
+  wr|wr2|wr3|ar|cg|cgw|pp) one_robot "$cmd" "$@" ;;
   help|-h|--help)
     cat <<EOF
-robots - your five outreach robots on this laptop:
+robots - your outreach robots on this laptop ($(echo $ALL | wc -w)):
   robots              how each one is doing
   robots on / off     switch all on / off (or some:  robots on wr cg )
   robots restart      off and on again
@@ -366,7 +394,9 @@ robots - your five outreach robots on this laptop:
   robots export       the other way: switch them off here and pack them for the tablet (when you travel)
   robots update       the newest version of every robot
   robots ai install   the free AI helper (Ollama) on the graphics card;  robots ai status | test | on | off
-One robot:  wr  ar  cg  cgw  pp  - with the same words as on the tablet ( wr help ).
+  robots intl         the plan that turns cg/cgw into Aurenflow International 2/3 ( robots intl go  does it)
+  robots stats        where each robot's numbers file is (data/stats.json, for the desktop widget)
+One robot:  $ALL  - with the same words as on the tablet ( wr help ).
 EOF
     ;;
   *) die "Unknown: robots $cmd  (robots help)" ;;

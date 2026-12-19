@@ -31,7 +31,11 @@ die()  { printf '\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
 retry() { local n="$1" i; shift; for i in $(seq 1 "$n"); do "$@" && return 0; [ "$i" -lt "$n" ] && sleep 10; done; return 1; }
 
 # id | repository | folder in ~/robots | kind
+# wr2 and wr3 (Aurenflow International 2 and 3) are made by  robots intl go  (laptop/intl.py); this script only
+# keeps them up to date once their folders exist.
 ROBOTS="wr|worldreach|worldreach|runsh
+wr2|worldreach|worldreach-2|runsh
+wr3|worldreach|worldreach-3|runsh
 ar|review-leads|review-leads|ar
 cg|clinic-growth|clinicgrowth|runsh
 cgw|clinic-growth|clinicgrowth-intl|runsh
@@ -119,6 +123,7 @@ code() {
   mkdir -p "$ROBOTS_DIR"
   local id repo folder kind
   while IFS='|' read -r id repo folder kind; do
+    case "$id" in wr2|wr3) [ -d "$ROBOTS_DIR/$folder/.git" ] || continue ;; esac     # made by  robots intl go
     if [ "$id" = pp ]; then clone_one "$repo" "$folder" "$PP_BRANCH"; else clone_one "$repo" "$folder" "$BRANCH"; fi
   done <<< "$ROBOTS"
 }
@@ -134,10 +139,19 @@ venv_for() {         # venv_for DIR EXTRA...: what run.sh would install, made he
   cp "$dir/requirements.txt" "$dir/.venv/.installed"
 }
 
+new_venvs() {         # Aurenflow International 2 and 3, once  robots intl go  made their folders
+  local f
+  for f in worldreach-2 worldreach-3; do
+    [ -d "$ROBOTS_DIR/$f/.git" ] && venv_for "$ROBOTS_DIR/$f"
+  done
+  return 0
+}
+
 python_packages() {
   step "Python packages for each robot"
   if [ "$SKIP_PIP" = 1 ]; then echo "  (skipped)"; return 0; fi
   venv_for "$ROBOTS_DIR/worldreach"
+  new_venvs
   venv_for "$ROBOTS_DIR/review-leads" "duckdb>=1.1"
   venv_for "$ROBOTS_DIR/clinicgrowth"
   venv_for "$ROBOTS_DIR/clinicgrowth-intl"
@@ -235,16 +249,20 @@ services() {
   step "One service per robot (none is switched on yet)"
   mkdir -p "$UNIT_DIR"
   local id repo folder kind
-  while IFS='|' read -r id repo folder kind; do unit "$id" "$folder" "$kind"; done <<< "$ROBOTS"
+  local made=""
+  while IFS='|' read -r id repo folder kind; do
+    case "$id" in wr2|wr3) [ -d "$ROBOTS_DIR/$folder/.git" ] || continue ;; esac
+    unit "$id" "$folder" "$kind"; made="$made robot-$id"
+  done <<< "$ROBOTS"
   "$SYSTEMCTL" --user daemon-reload >/dev/null 2>&1 || [ "$SKIP_SYSTEM" = 1 ] || warn "  (the service manager did not reload)"
-  echo "  robot-wr robot-ar robot-cg robot-cgw robot-pp"
+  echo " $made"
 }
 
 commands() {
-  step "The commands: robots, wr, ar, cg, cgw, pp"
+  step "The commands: robots, wr, wr2, wr3, ar, cg, cgw, pp"
   mkdir -p "$BIN"
   local kit="$ROBOTS_DIR/worldreach/laptop" c
-  for c in robots wr ar cg cgw pp; do ln -sfn "$kit/robots.sh" "$BIN/$c"; done
+  for c in robots wr wr2 wr3 ar cg cgw pp; do ln -sfn "$kit/robots.sh" "$BIN/$c"; done
   if ! grep -q 'robots: the commands' "$HOME/.bashrc" 2>/dev/null; then
     printf '\n[ -d "$HOME/.local/bin" ] && case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac  # robots: the commands\n' >> "$HOME/.bashrc"
   fi
@@ -258,7 +276,14 @@ selftest() {
     || warn "  Some tests failed on this laptop: they are noted, and updates are only refused when NEW ones fail."
 }
 
+services_only() {     # robots intl go: the new robots' Python packages, services and commands; nothing else
+  if [ "$SKIP_PIP" != 1 ]; then new_venvs; fi
+  services
+  commands
+}
+
 main() {
+  if [ "${1:-}" = --services-only ]; then services_only; return $?; fi
   printf '\n\033[1mThe outreach robots - laptop setup\033[0m  (branch %s)\n' "$BRANCH"
   checks
   system_packages

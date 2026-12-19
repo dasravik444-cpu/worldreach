@@ -29,6 +29,8 @@ from ..mail.verify import Verifier
 from ..settings import ROOT
 from . import config as C
 from . import fit as F
+from . import peers as P
+from . import stats as S
 from . import ramp
 from . import templates as T
 from .classify import snippet, wants_overview
@@ -37,6 +39,7 @@ from .config import DAY_NAMES, minutes
 from .leads import (FREE_MAIL, STATUS_BOUNCED, STATUS_DONE, STATUS_EMAILED, STATUS_FOLLOWUP, STATUS_INTERESTED,
                     STATUS_OPTED_OUT, STATUS_REPLIED, STATUS_SKIPPED, STATUS_WHATSAPP, Lead, email_domain, read_leads)
 from .sheet import OutreachSheet
+from .summary import robot_name
 from .whatsapp import REASONS, result_code, wa_link
 
 log = get_logger("outreach")
@@ -109,10 +112,12 @@ class Engine:
     def __init__(self, o: dict, store, boxes: list, markets: list, *, client=None, sheet_id: str = "", mailers=None,
                  leads: list[Lead] | None = None, live: bool | None = None, max_emails: int | None = None,
                  now_fn=time.time, sleep_fn=time.sleep, rng=None, verifier=None, test_to=(), bcc: str = "",
-                 only_box: int = 0):
+                 only_box: int = 0, peers=None):
         self.o, self.store = o, store
         self.boxes = [b for b in boxes if not only_box or b.index == only_box]
         self.markets = {m.code: m for m in markets}
+        self.peers = peers if peers is not None else P.Peers()     # the other robots' memories (read-only)
+        self.territory = o.get("territory")                         # None = every city of the markets
         self.client, self.sheet_id = client, sheet_id
         self.mailers = dict(mailers or {})         # address -> Mailbox (opened on first use)
         self.use_sheet = leads is None
@@ -130,7 +135,7 @@ class Engine:
         self.offline = False                       # the internet dropped during this run (robot: try again soon)
         self.stats = {"new": 0, "followups": 0, "overviews": 0, "bounces": 0, "positive": 0, "negative": 0, "other": 0,
                       "skipped": 0, "wa_queued": 0, "wa_done": 0, "planned": 0, "not_emailed_by_rule": 0,
-                      "not_a_fit": 0}
+                      "not_a_fit": 0, "other_robot": 0, "not_my_city": 0}
         self.misfits: dict[str, int] = {}          # why businesses were left out as a poor fit (this run)
         self.status_updates: dict[str, dict[str, str]] = {}     # market -> lead key -> Status
         self.new_replies: list[dict] = []
@@ -292,6 +297,7 @@ class Engine:
                 self.code = max(self.code, 2)
                 status = "sheet error"
         self._notify_owner()
+        self._write_stats()
         for m in self.mailers.values():
             m.close()
         summary = self._summary(status)
@@ -301,6 +307,16 @@ class Engine:
             except SheetsError:
                 pass
         return self.code, summary
+
+    def _write_stats(self) -> None:
+        """data/stats.json for the owner's desktop widget (sent, replies, clients closed: last 24 hours and total)."""
+        if not self.use_sheet:
+            return                      # a test run or a preview: not the robot's real numbers
+        try:
+            S.note_closed(self.store, self.leads, self.now())
+            S.write(self.store, self.o, self.now())
+        except (OSError, ValueError) as exc:
+            self.notes.append(f"the stats file could not be written: {exc}")
 
     def _did_something(self) -> bool:
         s = self.stats
@@ -365,10 +381,12 @@ class Engine:
     # ------------------------------------------------------------------ inboxes
     def _check_inboxes(self) -> None:
         threads = self.store.q("SELECT email, msgids FROM threads")
-        if not threads:
+        handover = self.peers.handover if self.peers else {}
+        if not threads and not handover:
             return                      # nothing ever sent: no replies to read (and no hourly logins)
-        known = {t["email"] for t in threads}
-        msgids = {m: t["email"] for t in threads for m in self.store.msgids(t)}
+        known = {t["email"] for t in threads} | set(handover)
+        msgids = {**(self.peers.handover_msgids if self.peers else {}),
+                  **{m: t["email"] for t in threads for m in self.store.msgids(t)}}
         for box in self.usable:
             cursor = self.store.box(box.key).get("cursor") or {}
             try:
@@ -388,6 +406,9 @@ class Engine:
     def _inbox_event(self, box, ev) -> None:
         now = self.now()
         t = self.store.thread(ev.email)
+        if t is None and self.peers and ev.email in self.peers.handover:
+            self._handover_event(box, ev, self.peers.handover[ev.email])
+            return
         lead = self.by_key.get(t["lead_key"]) if t else None
         if ev.kind == "bounce":
             if t and t["stage"] != "bounced":
@@ -430,6 +451,22 @@ class Engine:
         self.new_replies.append({"email": ev.email, "kind": ev.reply_kind, "text": ev.text, "lead": lead, "box": box.address,
                                  "lead_key": t["lead_key"], "lead_id": t["lead_id"], "business": t["business"],
                                  "overview": overview})
+
+    def _handover_event(self, box, ev, h: dict) -> None:
+        """A clinic robot's conversation (retired 19 Dec 2026, peers.py) answered in a mailbox we took over: the
+        owner gets the reply alert as before and a "no" goes on our Do Not Contact list. We send the clinic nothing."""
+        if ev.kind == "bounce":
+            self.store.suppress(ev.email, "email", "bounced (address does not exist)", "bounce")
+            return
+        if ev.reply_kind == "auto":
+            return
+        if ev.reply_kind == "negative":
+            self.store.suppress(ev.email, "email", "asked not to be contacted", "reply")
+        self.stats["clinic_replies"] = self.stats.get("clinic_replies", 0) + 1
+        self.new_replies.append({"email": ev.email, "kind": ev.reply_kind, "text": ev.text, "lead": None,
+                                 "box": box.address, "lead_key": h.get("lead_key", ""), "lead_id": "",
+                                 "business": h.get("business") or ev.email, "overview": False,
+                                 "handover": h.get("robot", "")})
 
     def _send_overview(self, box, lead: Lead | None, t, text: str) -> bool:
         """A plain "yes, send it": the overview PDF goes back at once, in the same conversation, from the mailbox
@@ -557,7 +594,7 @@ class Engine:
         left = dict(quotas)
         manual = self.max_emails is not None
         out: list[Item] = []
-        sup = self.store.suppressed_values()
+        sup = self.store.suppressed_values() | self.peers.suppressed
         blocked = lambda *vals: any(v and v.lower() in sup for v in vals)  # noqa: E731
         self._align_follow_ups(now)
         # 1. follow-ups that are due, from the mailbox that wrote the first e-mail
@@ -582,13 +619,15 @@ class Engine:
             return out
         # 2. first e-mails, best leads first
         used_emails = {r["email"] for r in self.store.q("SELECT email FROM threads")} | \
-            {r["email"] for r in self.store.q("SELECT email FROM skipped")}
+            {r["email"] for r in self.store.q("SELECT email FROM skipped")} | self.peers.emails
         used_leads = {r["lead_key"] for r in self.store.q("SELECT DISTINCT lead_key FROM threads")}
+        peer_leads = set(self.peers.lead_keys)
         recent = datetime.fromtimestamp(now - WA_STALE_DAYS * 86400, get_tz(e["day_tz"])).date().isoformat()
         marks = ",".join(f"'{r}'" for r in WA_SENT)
         used_leads |= {r["lead_key"] for r in self.store.q(
             f"SELECT DISTINCT lead_key FROM wa WHERE (result='' AND queued_day>=?) OR result IN ({marks})", (recent,))}
         used_domains = {r["domain"] for r in self.store.q("SELECT DISTINCT domain FROM threads WHERE domain IS NOT NULL")}
+        peer_domains = self.peers.domains - FREE_MAIL
         used_business: set[str] = set()
         for k in used_leads:
             if k in self.by_key:
@@ -603,6 +642,12 @@ class Engine:
                 break
             if not lead.fresh or lead.key in used_leads or not (lead.emails or lead.unverified_emails):
                 continue
+            if not self._mine(lead):
+                self.stats["not_my_city"] += 1
+                continue                # another robot's city (TERRITORY): it writes the first e-mail there
+            if lead.key in peer_leads:
+                self.stats["other_robot"] += 1
+                continue                # another robot has already written to this business
             if not (manual or self._open_for(lead)):
                 continue
             rule = PACKS[lead.country].rules.cold_email if lead.country in PACKS else "consent_only"
@@ -629,6 +674,8 @@ class Engine:
                     continue
                 if e["one_per_domain"] and dom not in FREE_MAIL and dom in used_domains:
                     continue
+                if dom in peer_domains:
+                    continue            # another robot writes to this company already
                 if F.helpdesk(addr) and not lead.opted_in:
                     continue                    # support@, customerservice@ ...: a helpdesk, not the owner
                 tried = True
@@ -652,6 +699,15 @@ class Engine:
                 if tried and self.live:
                     self._set_status(lead, STATUS_SKIPPED)     # every address it has was refused by the checker
         return out
+
+    def _mine(self, lead: Lead) -> bool:
+        """Is the business in this robot's territory? (Only first e-mails ask; follow-ups stay with the writer.)"""
+        if self.territory is None:
+            return True
+        from .. import instance as I
+
+        market = self.markets.get(lead.market)
+        return I.covers(self.territory, lead.market, market.slug_of(lead.lead_id) if market else "")
 
     def _align_follow_ups(self, now: float) -> None:
         """Conversations started under an older follow-up schedule (e.g. days 2 and 5) move to the current one
@@ -1044,6 +1100,8 @@ class Engine:
                          f"  Phone: {display_phone(nums[0]) if nums else 'not listed'}\n"
                          f"  They wrote: {snippet(r['text'], 400)}"
                          + ("\n  The overview PDF went back to them automatically." if r["overview"] else "")
+                         + (f"\n  A conversation of the old clinic robot ({r['handover']}): this robot sends them "
+                            "nothing, answer them yourself." if r.get("handover") else "")
                          + self._ai_help(r))
         body = ""
         if lines:
@@ -1052,13 +1110,15 @@ class Engine:
         if self.alerts:
             body += "Needs your attention:\n" + "\n".join(f"- {a}" for a in self.alerts) + "\n\n"
         body += "All replies are in the Replies tab of the Google Sheet;  wr report  shows them on the tablet."
-        subject = (f"{len(hot)} new {'reply' if len(hot) == 1 else 'replies'} from businesses" if hot else
-                   "WorldReach: a mailbox needs your attention")
+        subject = (f"{robot_name(self.o)}: {len(hot)} new {'reply' if len(hot) == 1 else 'replies'} from businesses"
+                   if hot and robot_name(self.o) != "WorldReach" else
+                   f"{len(hot)} new {'reply' if len(hot) == 1 else 'replies'} from businesses" if hot else
+                   f"{robot_name(self.o)}: a mailbox needs your attention")
         for box in self.usable:
             if float(self.store.box(box.key).get("paused_until") or 0) > self.now():
                 continue                # a paused mailbox sends nothing, not even this
             to = str(self.o["sender"].get("notify_email") or "").strip() or box.address
-            res = self._mailer(box).send(build_message(sender_name="WorldReach", sender_addr=box.address, to=to,
+            res = self._mailer(box).send(build_message(sender_name=robot_name(self.o), sender_addr=box.address, to=to,
                                                        subject=subject, body=body, unsubscribe=False))
             if res.ok:
                 return

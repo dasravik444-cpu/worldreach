@@ -1,0 +1,27 @@
+# The cities each Aurenflow International robot works (owner, 19 Dec 2026). settings.txt  TERRITORY=<name>  picks
+# one; a robot without TERRITORY works every city of its MARKETS. The territory decides which cities a robot's lead
+# search works and which businesses get its FIRST e-mails; follow-ups and replies stay with the robot that wrote
+# first. Cities are searched in the order listed here. New cities: scripts/make_markets.py, then list them here.
+#
+# Canada, Australia and New Zealand are left out on purpose: each forbids e-mailing addresses collected by software
+# (Canada PIPEDA's address-harvesting rule, New Zealand's UEMA, Australia's Spam Act ss.20-22).
+
+# Aurenflow International 1 (wr, ~/robots/worldreach): the US Eastern time zone.
+[us-east]
+cities = [
+  "us/new-york", "us/boston", "us/philadelphia", "us/washington-dc", "us/atlanta", "us/miami", "us/orlando",
+  "us/tampa", "us/charlotte", "us/raleigh", "us/columbus", "us/indianapolis",
+]
+
+# Aurenflow International 2 (wr2, ~/robots/worldreach-2): the UK and Ireland, every city of both.
+[uk-ireland]
+cities = ["gb", "ie"]
+
+# Aurenflow International 3 (wr3, ~/robots/worldreach-3): the rest of the US - Central, Mountain and Pacific time.
+# Austin and Nashville first: WorldReach searched them before (their memory comes along); then the big cities.
+[us-west]
+cities = [
+  "us/austin", "us/nashville", "us/dallas", "us/houston", "us/chicago", "us/denver", "us/phoenix",
+  "us/los-angeles", "us/seattle", "us/san-antonio", "us/fort-worth", "us/san-diego", "us/san-francisco",
+  "us/san-jose", "us/portland", "us/minneapolis", "us/salt-lake-city", "us/las-vegas",
+]

@@ -181,6 +181,15 @@ def load(path: str | Path | None = None, settings: dict | None = None) -> dict:
         if settings.get("LIVE"):
             o["mode"] = "live" if S.flag(settings, "LIVE", False) else "dry-run"
         apply_plan(o, str(settings.get("SENDING_PLAN") or ""))
+    from .. import instance as I
+
+    s = settings or {}
+    o["robot"] = {"id": I.robot_id(s), "label": I.label(s)}
+    o["tabs"] = I.own_tabs(o["tabs"], I.tab_suffix(s))
+    try:
+        o["territory"] = I.territory(s)
+    except ValueError as exc:
+        raise OutreachConfigError(str(exc)) from exc
     validate(o)
     return o
 
@@ -194,6 +203,7 @@ class Market:
     leads_tab: str
     default_tz: str
     cities: dict = field(default_factory=dict)       # lead-id prefix -> (city name, time zone)
+    slugs: dict = field(default_factory=dict)        # lead-id prefix -> city file name ("austin"): the territory
     categories: list = field(default_factory=list)   # [{key, label, ...}] of the market's campaigns
     chains: list = field(default_factory=list)       # chains and big brands never written to ([filters] exclude_chains)
     language: str = "en"
@@ -205,6 +215,11 @@ class Market:
     def city_of(self, lead_id: str) -> str:
         prefix = re.sub(r"[^A-Za-z]", "", (lead_id or "").split("-")[0]).upper()
         return self.cities.get(prefix, ("", ""))[0]
+
+    def slug_of(self, lead_id: str) -> str:
+        """The city file name ("austin") of a lead, from its Lead ID prefix; "" when unknown."""
+        prefix = re.sub(r"[^A-Za-z]", "", (lead_id or "").split("-")[0]).upper()
+        return self.slugs.get(prefix, "")
 
 
 def city_files(code: str, root: Path | None = None) -> list[Path]:
@@ -230,15 +245,17 @@ def load_market(code: str, root: Path | None = None) -> Market:
     if not files:
         raise OutreachConfigError(f"market '{code}': no city files in config/{code}/")
     cities: dict = {}
+    slugs: dict = {}
     first = None
     for path in files:
         cfg = load_config(str(path))
         first = first or cfg
         c = cfg["campaign"]
         cities[str(c.get("lead_id_prefix") or "").upper()] = (cfg["area"].get("name") or path.stem, c["timezone"])
+        slugs[str(c.get("lead_id_prefix") or "").upper()] = path.stem
     country = first["campaign"]["country"]
     return Market(code=code, country=country, name=PACKS[country].name, leads_tab=first["sheets"]["leads_tab"],
-                  default_tz=first["campaign"]["timezone"], cities=cities,
+                  default_tz=first["campaign"]["timezone"], cities=cities, slugs=slugs,
                   categories=[dict(c) for c in first["categories"]], language=PACKS[country].language,
                   chains=[str(x).lower() for x in (first.get("filters") or {}).get("exclude_chains") or []])
 

@@ -28,5 +28,7 @@ cities = [
   "san-francisco",
   "san-jose",
   "los-angeles",
+  "columbus",
+  "indianapolis",
   "new-york",
 ]

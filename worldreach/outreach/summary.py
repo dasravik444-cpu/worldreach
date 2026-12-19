@@ -18,10 +18,14 @@ def summary_data(store, start: float, end: float) -> dict:
     """Counts of one time window, from the outreach memory (data/outreach.sqlite)."""
     d = {"first": 0, "followup": 0, "bounced": 0, "not_found": 0, "blocked": 0, "positive": 0, "other": 0,
          "negative": 0, "per_box": {}, "hot": []}
-    for r in store.q("SELECT mailbox, step, status FROM sends WHERE sent_at >= ? AND sent_at <= ?", (start, end)):
+    # "own" = one of this robot's conversations; a mailbox's history carried over from a clinic robot (robots intl go)
+    # counts for the mailbox's own lines (its real traffic) but not as this robot's e-mails
+    for r in store.q("SELECT mailbox, step, status, EXISTS (SELECT 1 FROM threads t WHERE t.email = sends.email) AS own "
+                     "FROM sends WHERE sent_at >= ? AND sent_at <= ?", (start, end)):
         box = d["per_box"].setdefault((r["mailbox"] or "").lower(), {"sent": 0, "bounced": 0})
         if r["status"] in ("sent", "invalid") and r["step"] >= 1:
-            d["first" if r["step"] == 1 else "followup"] += 1
+            if r["own"]:
+                d["first" if r["step"] == 1 else "followup"] += 1
             box["sent"] += 1
         if r["status"] in ("invalid", "bounced", "blocked"):
             d["bounced"] += 1
@@ -49,7 +53,8 @@ def summary_data(store, start: float, end: float) -> dict:
 def totals(store) -> dict:
     t = {"businesses": 0, "emails": 0, "replies": 0, "positive": 0}
     t["businesses"] = store.q("SELECT COUNT(*) AS n FROM threads WHERE step >= 1")[0]["n"]
-    t["emails"] = store.q("SELECT COUNT(*) AS n FROM sends WHERE status IN ('sent','invalid')")[0]["n"]
+    t["emails"] = store.q("SELECT COUNT(*) AS n FROM sends WHERE status IN ('sent','invalid') AND "
+                          "EXISTS (SELECT 1 FROM threads t WHERE t.email = sends.email)")[0]["n"]
     for r in store.q("SELECT kind, COUNT(DISTINCT email) AS n FROM replies GROUP BY kind"):
         if r["kind"] in KINDS:
             t["replies"] += r["n"]
@@ -84,6 +89,15 @@ def reply_rate_by_offer(store, now: float, days: int = 30) -> list[tuple[str, in
 BENCHMARK, AIM = 5.0, 10.0      # reply rate per robot, in % (the owner, 11 Dec 2026)
 
 
+def robot_name(o: dict) -> str:
+    """The robot's name for the owner: "Aurenflow International 2 (wr2)"; plain WorldReach for the first robot when
+    it has no territory (the way it always was)."""
+    r = o.get("robot") or {}
+    if not r or (r.get("id") == "wr" and o.get("territory") is None):
+        return "WorldReach"
+    return f"{r['label']} ({r['id']})"
+
+
 def pct(part: int, whole: int) -> str:
     return f" ({100 * part / whole:.0f}%)" if whole else ""
 
@@ -97,7 +111,8 @@ def summary_email(store, o: dict, boxes: list, now: float, *, tz: str, live: boo
     t = totals(store)
     when = (f"{datetime.fromtimestamp(start, zone):%a %d %b %H:%M} to {datetime.fromtimestamp(now, zone):%a %d %b %H:%M}"
             f" ({tz} time)")
-    lines = [f"WorldReach - the last 24 hours, {when}", ""]
+    name = robot_name(o)
+    lines = [f"{name} - the last 24 hours, {when}", ""]
     if not live:
         lines += ["NOTE: sending is OFF (dry-run). Nothing goes out until you type  wr set LIVE yes", ""]
     lines += [f"E-mails sent:        {d['sent']}  (first e-mails {d['first']}, follow-ups {d['followup']})",
@@ -148,6 +163,6 @@ def summary_email(store, o: dict, boxes: list, now: float, *, tz: str, live: boo
     if robot_lines:
         lines += ["", "Robot:"] + [f"- {x}" for x in robot_lines]
     lines += ["", "On the tablet:  wr report  lists every reply,  wr status  shows the robot."]
-    subject = (f"WorldReach daily: {d['sent']} sent, {d['replies']} "
+    subject = (f"{name} daily: {d['sent']} sent, {d['replies']} "
                f"{'reply' if d['replies'] == 1 else 'replies'}, {d['positive']} interested")
     return subject, "\n".join(lines)
