@@ -19,7 +19,9 @@ match = ["gym", "fitness", "crossfit", "boxing", "personal trainer", "cycling st
 osm = ['["leisure"="fitness_centre"]', '["leisure"="sports_centre"]']
 # "sport_or_fitness_facility" is left out on purpose: it also holds public sports grounds and pools.
 overture = ["gym", "fitness_center", "boxing_gym", "boxing_class", "cycling_classes", "climbing_gym", "personal_trainer",
-            "fitness_trainer", "boot_camp", "crossfit_gym", "kickboxing_club"]
+            "fitness_trainer", "boot_camp", "crossfit_gym", "kickboxing_club",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "gymnastics_center"]
 
 [[categories]]
 key = "studio"
@@ -47,7 +49,9 @@ match = ["salon", "hair", "barber", "beauty", "nail", "lash", "brow", "waxing", 
 osm = ['["shop"="hairdresser"]', '["shop"="beauty"]']
 overture = ["hair_salon", "hair_stylist", "barber", "beauty_salon", "nail_salon", "beauty_and_spa", "eyelash_service",
             "eyebrow_service", "waxing", "tanning_salon", "skin_care", "skin_care_and_makeup", "makeup_artist",
-            "hair_removal"]
+            "hair_removal",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "tattoo_and_piercing", "tattoo", "permanent_makeup", "personal_or_beauty_service"]
 
 [[categories]]
 key = "spa"
@@ -63,7 +67,9 @@ label = "Hotel / Guesthouse"
 queries = ["hotel", "bed and breakfast"]
 match = ["hotel", "guest house", "guesthouse", "bed and breakfast", "b&b", "inn", "motel", "lodge", "resort"]
 osm = ['["tourism"="hotel"]', '["tourism"="guest_house"]', '["tourism"="motel"]']
-overture = ["hotel", "guest_house", "bed_and_breakfast", "motel", "inn", "lodge", "resort"]
+overture = ["hotel", "guest_house", "bed_and_breakfast", "motel", "inn", "lodge", "resort",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "lodging", "holiday_rental_home", "rv_park", "campground"]
 
 [[categories]]
 key = "pets"
@@ -80,7 +86,10 @@ queries = ["auto repair", "car detailing"]
 match = ["car repair", "auto repair", "garage", "mechanic", "car wash", "detailing", "tyre", "tire", "body shop"]
 osm = ['["shop"="car_repair"]', '["amenity"="car_wash"]', '["shop"="tyres"]']
 overture = ["automotive_repair", "auto_body_shop", "car_wash", "auto_detailing", "tire_dealer_and_repair", "tire_shop",
-            "oil_change_station", "auto_glass_service"]
+            "oil_change_station", "auto_glass_service",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "auto_dealer", "used_auto_dealer", "auto_parts_store", "automotive_service", "car_window_tinting", "windshield_installation_and_repair",
+            "brake_service_and_repair", "motorcycle_dealer", "motorcycle_repair", "auto_customization", "boat_dealer", "towing_service"]
 
 [[categories]]
 key = "restaurant"
@@ -90,7 +99,9 @@ match = ["restaurant", "dining", "eatery", "grill", "pizzeria", "steakhouse", "b
          "kitchen", "sushi", "ramen", "taqueria", "burger", "noodle", "curry", "tapas"]
 osm = ['["amenity"="restaurant"]']
 # No fast food, food trucks or delivery kitchens: they keep no guest list to follow up.
-overture = ["restaurant", "*_restaurant", "casual_eatery", "diner", "steakhouse", "bistro", "brasserie"]
+overture = ["restaurant", "*_restaurant", "casual_eatery", "diner", "steakhouse", "bistro", "brasserie",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "caterer"]
 
 [[categories]]
 key = "cafe"
@@ -98,7 +109,10 @@ label = "Cafe"
 queries = ["cafe", "coffee shop"]
 match = ["cafe", "café", "coffee", "tea house", "tea room", "espresso", "roastery", "brunch"]
 osm = ['["amenity"="cafe"]']
-overture = ["cafe", "coffee_shop", "tea_room", "breakfast_and_brunch_restaurant", "coffee_roastery"]
+overture = ["cafe", "coffee_shop", "tea_room", "breakfast_and_brunch_restaurant", "coffee_roastery",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "sandwich_shop", "ice_cream_shop", "smoothie_juice_bar", "donut_shop", "dessert_shop", "bubble_tea_shop",
+            "delicatessen", "bagel_shop", "frozen_yogurt_shop", "shaved_ice_shop", "salad_bar", "food_truck_stand"]
 
 [[categories]]
 key = "bar"
@@ -107,7 +121,9 @@ label = "Bar / Pub"
 queries = ["bar", "pub"]
 match = ["bar", "pub", "tavern", "brewery", "brewpub", "wine bar", "cocktail", "gastropub"]
 osm = ['["amenity"="bar"]', '["amenity"="pub"]']
-overture = ["bar", "pub", "cocktail_bar", "wine_bar", "brewery", "gastropub", "irish_pub", "tapas_bar"]
+overture = ["bar", "pub", "cocktail_bar", "wine_bar", "brewery", "gastropub", "irish_pub", "tapas_bar",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "sports_bar", "dive_bar", "beer_bar", "lounge", "winery"]
 
 # ---- Added 1 Dec 2026: we also run online ads (Google, Facebook, Instagram, WhatsApp), so every local business
 # that wins its customers nearby is a fit, not only the ones with a customer list. Codes with * are patterns.
@@ -137,7 +153,15 @@ osm = ['["shop"="florist"]', '["shop"="bakery"]', '["shop"="pastry"]', '["shop"=
        '["shop"="jewelry"]', '["shop"="gift"]', '["shop"="bicycle"]', '["shop"="furniture"]']
 overture = ["florist", "flowers_and_gifts_shop", "bakery", "boutique", "clothing_store", "jewelry_store", "gift_shop",
             "bicycle_shop", "furniture_store", "*florist*", "*flower*", "*bakery*", "*patisserie*", "*cake_shop*",
-            "*boutique*", "*clothing_store*", "*jewelry*", "*gift_shop*", "*bridal*", "*bicycle*", "*home_decor*"]
+            "*boutique*", "*clothing_store*", "*jewelry*", "*gift_shop*", "*bridal*", "*bicycle*", "*home_decor*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "shopping", "mobile_phone_store", "mobile_phone_accessory_store", "electronics_store", "computer_store", "hardware_store",
+            "home_improvement_store", "building_supply_store", "shoe_store", "sporting_goods_store", "sportswear_store", "outdoor_store",
+            "second_hand_store", "antique_store", "carpet_store", "mattress_store", "lighting_store", "appliance_store",
+            "home_goods_store", "paint_store", "liquor_store", "vitamin_and_supplement_store", "health_food_store", "specialty_foods_store",
+            "butcher_shop", "candy_store", "arts_crafts_and_hobby_store", "hobby_shop", "toy_store", "video_game_store",
+            "bookstore", "musical_instrument_store", "party_supply_store", "beauty_supply_store", "cosmetics_and_fragrance_store", "fashion_accessories_store",
+            "lingerie_store", "nursery_and_gardening_store", "hot_tub_and_pool_store", "bike_store", "pet_store"]
 
 [[categories]]
 key = "events"
@@ -146,7 +170,11 @@ queries = ["photographer", "wedding venue", "event venue", "event planner"]
 match = ["photograph", "wedding", "event", "venue", "banquet"]
 osm = ['["craft"="photographer"]', '["amenity"="events_venue"]']
 overture = ["photographer", "wedding_planning", "event_planning", "venue_and_event_space", "*photograph*",
-            "*wedding*", "*event_venue*", "*event_planning*", "*banquet*"]
+            "*wedding*", "*event_venue*", "*event_planning*", "*banquet*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "party_and_event_planning", "event_or_party_service", "event_technology_service", "music_venue", "performing_arts_venue", "theatre_venue",
+            "comedy_club", "dance_club", "video_film_production", "recording_and_rehearsal_studio", "artist_studio", "art_gallery",
+            "party_equipment_rental"]
 
 [[categories]]
 key = "learning"
@@ -156,7 +184,10 @@ match = ["music school", "music lesson", "driving school", "tutor", "language sc
 osm = ['["amenity"="music_school"]', '["amenity"="driving_school"]', '["amenity"="language_school"]']
 overture = ["music_school", "driving_school", "tutoring_center", "language_school", "art_school", "cooking_school",
             "*music_school*", "*music_lesson*", "*driving_school*", "*tutor*", "*language_school*", "*art_class*",
-            "*cooking_class*", "*cooking_school*"]
+            "*cooking_class*", "*cooking_school*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "tutoring_service", "test_preparation", "preschool", "day_care_preschool", "child_care_and_day_care", "private_school",
+            "vocational_and_technical_school", "cosmetology_school", "specialty_school", "educational_service"]
 
 [[categories]]
 key = "realestate"
@@ -164,7 +195,9 @@ label = "Real estate agent"
 queries = ["real estate agent", "realtor"]
 match = ["real estate", "realtor", "realty", "estate agent", "lettings"]
 osm = ['["office"="estate_agent"]']
-overture = ["real_estate_agent", "real_estate", "*real_estate_agen*", "*realtor*", "*estate_agent*"]
+overture = ["real_estate_agent", "real_estate", "*real_estate_agen*", "*realtor*", "*estate_agent*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "real_estate_service", "commercial_real_estate", "home_inspector", "appraisal_service", "escrow_service"]
 
 [[categories]]
 key = "leisure"
@@ -174,7 +207,10 @@ match = ["escape", "bowling", "golf", "trampoline", "axe throw", "karting", "cli
 osm = ['["leisure"="escape_game"]', '["leisure"="bowling_alley"]', '["leisure"="golf_course"]',
        '["leisure"="miniature_golf"]', '["leisure"="trampoline_park"]']
 overture = ["escape_rooms", "bowling_alley", "golf_course", "mini_golf", "*escape_room*", "*bowling*", "*golf*",
-            "*trampoline*", "*axe_throw*", "*karting*"]
+            "*trampoline*", "*axe_throw*", "*karting*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "arcade", "boat_rental_and_training", "equestrian_facility", "tour_operator", "travel_agent", "travel_service",
+            "marina"]
 
 # Added 13 Dec 2026 (the owner): football turfs, 5-a-side and sports clubs, swimming clubs and schools.
 [[categories]]
@@ -204,7 +240,9 @@ match = ["law firm", "lawyer", "attorney", "solicitor", "legal services", "law o
          "notary", "immigration law", "family law", "personal injury"]
 osm = ['["office"="lawyer"]', '["office"="notary"]']
 overture = ["lawyer", "attorney", "law_firm", "legal_services", "notary_public", "*lawyer*", "*attorney*", "*_law",
-            "*law_firm*", "*solicitor*", "*legal_serv*", "*notar*"]
+            "*law_firm*", "*solicitor*", "*legal_serv*", "*notar*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "wills_trusts_and_probate"]
 
 [[categories]]
 key = "accounting"
@@ -223,7 +261,10 @@ queries = ["insurance agency", "mortgage broker", "financial advisor"]
 match = ["insurance", "mortgage", "financial advis", "financial plan", "wealth", "broker"]
 osm = ['["office"="insurance"]', '["office"="financial_advisor"]', '["office"="financial"]']
 overture = ["insurance_agency", "mortgage_broker", "financial_advising", "financial_planning", "*insurance_agen*",
-            "*insurance_broker*", "*mortgage*", "*financial_advis*", "*financial_plan*", "*wealth_manag*"]
+            "*insurance_broker*", "*mortgage*", "*financial_advis*", "*financial_plan*", "*wealth_manag*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "financial_service", "tax_service", "investing", "investment_management_company", "trusts", "auto_insurance",
+            "life_insurance", "home_and_rental_insurance", "credit_and_debt_counseling"]
 
 [[categories]]
 key = "agency"
@@ -234,7 +275,10 @@ match = ["marketing agency", "digital agency", "advertising agency", "creative a
 osm = ['["office"="advertising_agency"]', '["office"="consulting"]', '["office"="graphic_design"]']
 overture = ["marketing_agency", "advertising_agency", "web_designer", "graphic_designer", "business_consulting",
             "*marketing_agen*", "*advertising_agen*", "*web_design*", "*graphic_design*", "*business_consult*",
-            "*branding*", "*seo_*", "*public_relations*"]
+            "*branding*", "*seo_*", "*public_relations*",
+            # added 19 Dec 2026 (owner: every kind of business on the map):
+            "internet_marketing_service", "b2b_marketing_consultant", "b2b_advertising_and_marketing_service", "b2b_promotional_products_and_services", "design_service", "publisher",
+            "life_coach"]
 
 [[categories]]
 key = "recruitment"
@@ -262,3 +306,61 @@ match = ["architect", "interior design", "interior designer", "home builder", "c
 osm = ['["office"="architect"]', '["craft"="builder"]']
 overture = ["architect", "interior_design", "home_developer", "*architect*", "*interior_design*", "*home_builder*",
             "*custom_home*", "*kitchen_design*", "*renovation*"]
+
+# ---------------------------------------------------------------------------------------------------------------
+# Added 19 Dec 2026 (the owner: "every kind of business findable on Google Maps"). Every code below is the Overture
+# Maps open data's own (release 2026-12-16) and was seen there. Still left out on purpose: health care (not decided
+# yet), places that are not businesses (government, worship, state schools, charities), attractions and suppliers
+# (owner, 11 Dec 2026), and tobacco/vape, gun, pawn, payday-loan and funeral businesses.
+
+[[categories]]
+key = "tech"
+label = "Software / IT company"
+queries = ["software company", "IT services"]
+match = ["software", "it services", "it support", "computer repair", "web development", "app development", "saas"]
+osm = ['["office"="it"]']
+overture = ["software_development", "information_technology_company", "it_service_and_computer_repair", "it_consultant",
+            "computer_hardware_company", "e_commerce_service", "telecommunications_service"]
+
+[[categories]]
+key = "office"
+label = "Engineering / Consulting / Business services"
+queries = ["engineering firm", "business services"]
+match = ["engineering", "engineer", "surveying", "consult", "printing", "signs", "business service"]
+osm = ['["office"="company"]']
+overture = ["professional_service", "b2b_service", "b2b_business_management_service", "b2b_human_resource_service",
+            "engineering_service", "civil_engineer", "structural_engineer", "land_surveying",
+            "environmental_or_ecological_service", "printing_service", "sign_making", "t_shirt_printing_service",
+            "music_production", "broadcasting_media_production", "private_investigation"]
+
+[[categories]]
+key = "trades"
+label = "Contractor / Builder / Trades"
+queries = ["general contractor", "builder"]
+match = ["contractor", "construction", "builder", "carpenter", "concrete", "masonry", "restoration", "fence",
+         "solar", "cleaning", "janitorial", "security"]
+osm = ['["craft"="carpenter"]']
+overture = ["contractor", "building_or_construction_service", "builder", "carpenter", "masonry_concrete",
+            "countertop_installation", "fence_and_gate_sales_service", "windows_installation", "door_sales_service",
+            "glass_and_mirror_sales_service", "solar_installation", "damage_restoration",
+            "fire_and_water_damage_restoration", "chimney_sweep", "home_service", "appliance_repair_service",
+            "pool_and_hot_tub_service", "furniture_assembly", "cleaning_service", "janitorial_service", "office_cleaning",
+            "security_systems", "security_service", "fire_protection_service"]
+
+[[categories]]
+key = "logistics"
+label = "Moving / Storage / Delivery / Rental"
+queries = ["moving company", "self storage"]
+match = ["moving", "movers", "storage", "courier", "delivery", "freight", "rental", "limo"]
+osm = ['["shop"="storage_rental"]']
+overture = ["mover", "self_storage_facility", "storage_facility", "courier_and_delivery_service", "shipping_center",
+            "freight_and_cargo_service", "shipping_or_delivery_service", "truck_rental_service", "car_rental_service",
+            "rental_service", "machine_and_tool_rental", "audiovisual_equipment_rental", "limo_service"]
+
+[[categories]]
+key = "local_services"
+label = "Laundry / Dry cleaning / Tailoring"
+queries = ["dry cleaner", "laundromat"]
+match = ["dry clean", "laundry", "laundromat", "tailor", "alterations"]
+osm = ['["shop"="dry_cleaning"]', '["shop"="laundry"]', '["shop"="tailor"]']
+overture = ["dry_cleaning", "laundromat", "laundry_service", "sewing_and_alterations"]

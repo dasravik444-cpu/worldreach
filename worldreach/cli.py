@@ -122,7 +122,9 @@ def sample_leads(markets) -> list:
              "cafe": "Daily Grind Cafe", "bar": "The Copper Tap", "home_services": "Bluebird Plumbing & Heating",
              "retail": "Petal & Stem Florist", "events": "Golden Hour Photography", "learning": "Harmony Music School",
              "realestate": "Northgate Realty", "leisure": "Lockbox Escape Rooms",
-             "sports_club": "Riverside Five-a-Side"}
+             "sports_club": "Riverside Five-a-Side", "tech": "Brightline IT Services",
+             "office": "Keystone Engineering", "trades": "Summit Builders", "logistics": "Two Rivers Moving & Storage",
+             "local_services": "Pressed Dry Cleaners"}
     for m in markets:
         city, tz = next(iter(m.cities.values()))
         for i, c in enumerate(m.categories):
@@ -527,7 +529,8 @@ def status_text(now: float | None = None) -> str:
             t = {r["stage"]: r["n"] for r in store.q("SELECT stage, COUNT(*) AS n FROM threads GROUP BY stage")}
             total = sum(t.values())
             r = {x["kind"]: x["n"] for x in store.q("SELECT kind, COUNT(*) AS n FROM replies GROUP BY kind")}
-            fu = store.scalar("SELECT COUNT(*) FROM sends WHERE step>1 AND status='sent'", (), 0)
+            fu = store.scalar("SELECT COUNT(*) FROM sends WHERE step>1 AND status='sent' AND "
+                              "EXISTS (SELECT 1 FROM threads t WHERE t.email = sends.email)", (), 0)
             due = store.scalar("SELECT COUNT(*) FROM threads WHERE stage='active' AND next_due<=?", (now,), 0)
             lines += ["", f"E-mails so far: {total} businesses written to, {fu} follow-ups sent, {due} follow-up(s) due now",
                       f"  waiting for a reply {t.get('active', 0)}, no reply after all follow-ups "
