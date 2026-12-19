@@ -133,8 +133,9 @@ def office_hours_somewhere(now: float) -> bool:
     for name in zones:
         for ahead in (0, 3000):
             local = datetime.fromtimestamp(now + ahead, get_tz(name))
-            if C.DAY_NAMES[local.weekday()] in e["days"] and \
-                    C.minutes(e["window_start"]) <= local.hour * 60 + local.minute < C.minutes(e["window_end"]):
+            # the 9-to-5 and the hours just around it (follow-ups and what is left over, owner 19 Dec 2026)
+            if C.DAY_NAMES[local.weekday()] in e["days"] and C.minutes(e.get("edge_start") or e["window_start"]) <= \
+                    local.hour * 60 + local.minute < C.minutes(e.get("edge_end") or e["window_end"]):
                 return True
     return False
 

@@ -30,7 +30,10 @@ DEFAULTS: dict = {
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
         "follow_up_days": [4, 9],
         # The business's own office hours, in its own time zone (owner, 18 Dec 2026: 9 AM to 5 PM where the business is).
-        "window_start": "09:00", "window_end": "17:00", "days": ["mon", "tue", "wed", "thu", "fri"],
+        "window_start": "09:00", "window_end": "17:00",
+        # The owner, 19 Dec 2026: about core_share of the day's e-mails in those hours; follow-ups and what is left over
+        # also in the hours just around them (edge_start to window_start, window_end to edge_end), never at night.
+        "edge_start": "07:00", "edge_end": "20:00", "core_share": 0.72, "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates
         "day_tz": "America/New_York",     # the "day" of the daily limits (its midnight is quiet in the US and Europe)
         "min_gap_seconds": 45, "max_gap_seconds": 240,   # between two e-mails of the same mailbox
@@ -95,11 +98,19 @@ def validate(o: dict) -> None:
     if not (isinstance(f, list) and len(f) <= 4 and all(isinstance(x, int) and 1 <= x <= 45 for x in f)
             and f == sorted(set(f))):
         errors.append("email.follow_up_days must be increasing whole days, at most 4, e.g. [2, 5]")
-    for name in ("window_start", "window_end"):
+    for name in ("window_start", "window_end", "edge_start", "edge_end"):
         if not re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", str(e.get(name, ""))):
             errors.append(f"email.{name} must be HH:MM")
     if not errors and minutes(e["window_start"]) >= minutes(e["window_end"]):
         errors.append("email.window_start must be before window_end")
+    if not errors and not (minutes(e["edge_start"]) <= minutes(e["window_start"])
+                           and minutes(e["window_end"]) <= minutes(e["edge_end"])):
+        errors.append("email.edge_start/edge_end must be around window_start/window_end")
+    try:
+        if not 0.5 <= float(e["core_share"]) <= 1.0:
+            errors.append("email.core_share must be between 0.5 and 1.0")
+    except (TypeError, ValueError):
+        errors.append("email.core_share must be a number")
     if not e.get("days") or not set(e["days"]) <= set(DAY_NAMES):
         errors.append('email.days must list days like ["mon", "tue"]')
     try:
@@ -205,3 +216,15 @@ def load_market(code: str, root: Path | None = None) -> Market:
 
 def load_markets(codes: list[str], root: Path | None = None) -> list[Market]:
     return [load_market(c, root) for c in codes]
+
+
+def edge_weight(e: dict) -> float:
+    """How much one minute of the hours around the 9-to-5 counts against one minute inside it, so that the whole
+    day sends about core_share of its e-mails inside (0 = nothing outside)."""
+    share = float(e.get("core_share", 1.0))
+    core = minutes(e["window_end"]) - minutes(e["window_start"])
+    edge = (minutes(e["window_start"]) - minutes(e.get("edge_start") or e["window_start"])) + \
+        (minutes(e.get("edge_end") or e["window_end"]) - minutes(e["window_end"]))
+    if share >= 1.0 or edge <= 0:
+        return 0.0
+    return (1 - share) / share * core / edge

@@ -15,8 +15,14 @@ attachment = ""
 # New York gym gets it 9-5 New York time (19:30-03:30 India time in winter, 18:30-02:30 in summer), a London one 9-5
 # London time (14:30-22:30 India time in winter, 13:30-21:30 in summer); summer time is worked out by itself. An e-mail
 # due outside these hours waits for the next one. Weekends: no e-mails on Saturday and Sunday at the business.
+# The owner (19 Dec 2026): most of the day's e-mails (core_share, about 72%) in those hours; follow-ups and what is left
+# over also from edge_start to 9:00 and from 17:00 to edge_end at the business, never at night. New first e-mails go to
+# businesses in their 9-to-5 first. The day's totals stay the same. core_share = 1.0 sends only 9-5 again.
 window_start = "09:00"
 window_end = "17:00"
+edge_start = "07:00"
+edge_end = "20:00"
+core_share = 0.72
 days = ["mon", "tue", "wed", "thu", "fri"]
 # Nothing goes out on these dates (public holidays in the US and UK).
 skip_dates = ["2026-11-26", "2026-11-27", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-28", "2026-12-31",

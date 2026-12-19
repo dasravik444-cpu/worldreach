@@ -49,7 +49,7 @@ def test_emails_come_before_the_other_jobs_and_a_switched_off_job_never_runs():
 def test_no_email_run_is_started_while_every_market_sleeps(monkeypatch, tmp_path):
     monkeypatch.setattr(S, "load", lambda *a, **k: {"MARKETS": "us,gb"})
     assert robot.office_hours_somewhere(ts("2026-11-11 21:00"))          # 15:30 in London, 10:30 in New York
-    assert not robot.office_hours_somewhere(ts("2026-11-11 09:00"))      # night in the US, 3:30 in London
+    assert not robot.office_hours_somewhere(ts("2026-11-11 11:00"))      # 21:30 in Los Angeles, 5:30 in London
     assert not robot.office_hours_somewhere(ts("2026-11-14 21:00"))      # a Saturday
 
 
