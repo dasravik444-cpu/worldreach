@@ -27,6 +27,7 @@ from ..mail import body_text, build_message, open_mailbox
 from ..mail.lint import lint
 from ..mail.verify import Verifier
 from ..settings import ROOT
+from . import config as C
 from . import fit as F
 from . import ramp
 from . import templates as T
@@ -91,6 +92,16 @@ def business_keys(lead: Lead) -> set[str]:
         # website is caught by the website above)
         keys.add(f"name:{re.sub(r'[^A-Za-z]', '', lead.lead_id.split('-')[0]).upper()}:{name}")
     return keys
+
+
+def _phase_of(e: dict, local: datetime) -> str:
+    """"core" (window_start..window_end), "edge" (edge_start..edge_end around it) or "" for this local time."""
+    m = local.hour * 60 + local.minute
+    if minutes(e["window_start"]) <= m < minutes(e["window_end"]):
+        return "core"
+    if minutes(e.get("edge_start") or e["window_start"]) <= m < minutes(e.get("edge_end") or e["window_end"]):
+        return "edge"
+    return ""
 
 
 class Engine:
@@ -162,46 +173,62 @@ class Engine:
                 0 if lead.signals else 1, 0 if lead.usp else 1, _id_num(lead.lead_id))
 
     def _open_for(self, lead: Lead, ts: float | None = None) -> bool:
-        """Is it office hours at this business right now?"""
+        """May this business get an e-mail now (its 9-to-5, or the hours just around it)?"""
+        return bool(self._phase_at(lead.tz, "", ts))
+
+    def _phase_at(self, tz: str | None, country: str = "", ts: float | None = None) -> str:
+        """"core" in the business's own 9-to-5, "edge" in the hours just around it (follow-ups and what is left over,
+        the owner 19 Dec 2026), "" at night, on its days off and holidays."""
         e = self.o["email"]
-        local = datetime.fromtimestamp(self.now() if ts is None else ts, get_tz(lead.tz or e["day_tz"]))
+        local = datetime.fromtimestamp(self.now() if ts is None else ts, get_tz(tz or e["day_tz"]))
         if DAY_NAMES[local.weekday()] not in e["days"] or local.date().isoformat() in [str(d) for d in e["skip_dates"]]:
-            return False
-        return minutes(e["window_start"]) <= local.hour * 60 + local.minute < minutes(e["window_end"])
+            return ""
+        return _phase_of(e, local)
 
     def _hours_left(self) -> int:
         """Hourly runs still to come today in which some market is in its office hours (at least 1)."""
         return max(1, math.ceil(self._open_seconds_left() / 3600))
 
-    def _run_seconds(self) -> tuple[float, float]:
-        """(sending time this run has, sending time of all of today's hourly runs from now on together), in seconds.
-        A run stops when the last office closes (owner, 18 Dec 2026: 9 to 5 at the business), so the day's last run
-        can be short (16:35 has 25 minutes before 17:00); it gets a share of the day's e-mails to match."""
-        budget = float(self.o["email"]["run_budget_minutes"]) * 60
+    def _run_seconds(self) -> tuple[float, float, float]:
+        """(sending time this run has, this run's weighted share, the weighted shares of all of today's hourly runs
+        from now on together). A run stops when the last office's day ends, so the day's last run can be short; and
+        an hour in the businesses' 9-to-5 counts more than one just around it (the owner, 19 Dec 2026: about
+        core_share of the e-mails in the 9-to-5, follow-ups and what is left over around it)."""
+        e = self.o["email"]
+        budget = float(e["run_budget_minutes"]) * 60
         left = self._open_seconds_left()
         if left <= 0:
-            return budget, budget
-        total, k = 0.0, 0
+            return budget, 1.0, 1.0
+        now, zones, w_edge = self.now(), self._zones(), C.edge_weight(e)
+        mine, total, k = 0.0, 0.0, 0
         while k * 3600 < left:
-            total += min(budget, left - k * 3600)
+            phases = {self._phase_at(z, "", now + k * 3600) for z in zones}
+            w = 1.0 if "core" in phases else w_edge if "edge" in phases else 0.0
+            share = w * min(budget, left - k * 3600)
+            mine = share if k == 0 else mine
+            total += share
             k += 1
-        return min(budget, left), total
+        if total <= 0:
+            return min(budget, left), 1.0, 1.0
+        return min(budget, left), mine, total
+
+    def _zones(self) -> set[str]:
+        """The time zones we really have businesses in: with one city searched so far, the day's e-mails are spread
+        over that city's hours, not over a whole continent's."""
+        return {ld.tz for ld in self.leads if ld.tz and ld.system_managed and (ld.emails or ld.unverified_emails)} or \
+            {m.default_tz for m in self.markets.values()}
 
     def _open_seconds_left(self) -> float:
-        """Seconds until the last office of today closes (0 when none is open later today)."""
+        """Seconds until the last office's sending day ends (edge_end) today (0 when none is open later today)."""
         e = self.o["email"]
+        end_m = minutes(e.get("edge_end") or e["window_end"])
         now = self.now()
         latest = now
-        # only the time zones we really have businesses in: with one city searched so far, the day's e-mails are
-        # spread over that city's office hours, not over a whole continent's
-        zones = {ld.tz for ld in self.leads if ld.tz and ld.system_managed and (ld.emails or ld.unverified_emails)} or \
-            {m.default_tz for m in self.markets.values()}
-        for name in zones:
+        for name in self._zones():
             local = datetime.fromtimestamp(now, get_tz(name))
             if DAY_NAMES[local.weekday()] not in e["days"]:
                 continue
-            end = local.replace(hour=minutes(e["window_end"]) // 60, minute=minutes(e["window_end"]) % 60, second=0,
-                                microsecond=0)
+            end = local.replace(hour=end_m // 60, minute=end_m % 60, second=0, microsecond=0)
             if self._day(end.timestamp()) == self._day():
                 latest = max(latest, end.timestamp())
         return latest - now
@@ -462,7 +489,7 @@ class Engine:
         """What each usable mailbox may send in this run: its share of what is left of today's limit."""
         e = self.o["email"]
         day, now = self._day(), self.now()
-        this_run, all_runs = self._run_seconds()
+        this_run, mine, all_runs = self._run_seconds()
         out: dict[str, int] = {}
         for box in self.usable:
             if not self.live:           # a dry run looks without fixing the day's limit or starting the warm-up
@@ -480,7 +507,7 @@ class Engine:
             # never past the provider's ceiling for any 24 hours
             budget = this_run
             fits = int(0.95 * budget / float(e["min_gap_seconds"]))
-            n = min(int(e["max_per_run"]), fits, math.ceil(left * this_run / all_runs),
+            n = min(int(e["max_per_run"]), fits, math.ceil(left * mine / all_runs),
                     ramp.room_24h(self.store, self.o, box, now, ahead=0.8 * budget)) if left > 0 else 0
             out[box.key] = min(n, left)
         if self.max_emails is not None:         # a test by hand: exactly that many in all, now
@@ -566,8 +593,11 @@ class Engine:
             if k in self.by_key:
                 used_business |= business_keys(self.by_key[k])
         # a named owner or manager first (relaunch, 11 Dec 2026), then the surest addresses, then the best fit
-        for lead in sorted(self.leads, key=lambda ld: (0 if ld.opted_in else 1, 0 if ld.first_name else 1,
-                                                       ld.email_rank, self._score(ld))):
+        # new first e-mails go to businesses in their 9-to-5 first; the hours around it take the rest (19 Dec 2026)
+        core: dict[str, bool] = {}
+        in_core = lambda ld: core.setdefault(ld.tz, self._phase_at(ld.tz) == "core")  # noqa: E731
+        for lead in sorted(self.leads, key=lambda ld: (0 if in_core(ld) else 1, 0 if ld.opted_in else 1,
+                                                       0 if ld.first_name else 1, ld.email_rank, self._score(ld))):
             if not any(v > 0 for v in left.values()):
                 break
             if not lead.fresh or lead.key in used_leads or not (lead.emails or lead.unverified_emails):

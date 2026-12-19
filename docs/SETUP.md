@@ -124,7 +124,7 @@ tablet stays charging on Wi-Fi.
 
 | Time | Job |
 |---|---|
-| every hour at :35 | e-mails: replies and bounces read, follow-ups and new e-mails sent - only while it is office hours (9:00-17:00, Monday to Friday) at each business, in its own time zone: in winter 19:30-3:30 India time for New York, 22:30-6:30 for Los Angeles, 14:30-22:30 for the UK and Ireland (an hour earlier while they are on summer time) |
+| every hour at :35 | e-mails: replies and bounces read, follow-ups and new e-mails sent - about 72% of them in office hours (9:00-17:00, Monday to Friday) at each business, in its own time zone, and follow-ups and what is left over from 7:00 to 9:00 and 17:00 to 20:00 there: in winter 17:30-6:30 India time for New York (9-5 = 19:30-3:30), 20:30-9:30 for Los Angeles (9-5 = 22:30-6:30), 12:30-1:30 for the UK and Ireland (9-5 = 14:30-22:30), an hour earlier while they are on summer time |
 | every hour at :20 | the follow-ups for your own clients, once you have some |
 | 08:00 | lead search: the next city, about 2 hours, then the e-mail hunt |
 | 11:15 | more e-mail hunting in earlier cities |

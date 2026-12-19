@@ -35,5 +35,6 @@ commands to type, one per line, and say what each does. They want straight answe
   conversation records its offer and the daily summary shows replies per offer; up to 10 mailboxes, all by settings
   (wr set MAILBOX_n ...); SENDING_PLAN=safe switches to the careful limits ([ramp_safe]: Gmail 10 -> 35, at most 40 a
   day). Volume stays the owner's decision: SENDING_PLAN is empty (normal) until he picks.
-- Sending hours (owner, 18 Dec 2026): every e-mail, follow-ups too, 9:00-17:00 at the business in its own time zone
-  (each city's timezone), Monday to Friday there; due e-mails wait for the next hours. Don't widen it without the owner.
+- Sending hours (owner, 18-19 Dec 2026): in the business's own time zone (each city's timezone), Monday to Friday there:
+  about 72% of the day's e-mails 9:00-17:00 (core_share), follow-ups and leftovers 7:00-9:00 and 17:00-20:00, never at
+  night; daily totals unchanged (config/outreach.toml). Don't change it without the owner.

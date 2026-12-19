@@ -246,16 +246,18 @@ def test_uk_only_limited_companies_are_emailed_and_the_email_says_where_the_addr
 
 
 def test_emails_go_out_in_each_business_own_office_hours(tmp_path):
+    # 9-to-5 at the business, plus 7:00-9:00 and 17:00-20:00 around it for what is left over (owner, 19 Dec 2026)
     clock = Clock("2026-11-10 08:00", "America/Chicago")           # 9:00 in New York, 6:00 in Los Angeles
     mb = FakeMailbox("sender1@gmail.com", clock=clock)
     store = Store(str(tmp_path / "o.sqlite"))
     leads = (make_leads(3, prefix="AUS", tz="America/Chicago") + make_leads(3, prefix="NYC", tz="America/New_York")
              + make_leads(3, prefix="LAX", tz="America/Los_Angeles"))
     engine(store, clock, [box(1)], {mb.address: mb}, leads=leads).run()
-    assert {a.split("@")[1][:3] for a in mb.to()} == {"nyc"}
-    clock.set("2026-11-10 18:00", "America/Chicago")               # 16:00 in Los Angeles; Austin and New York closed
+    sent = [a.split("@")[1][:3] for a in mb.to()]
+    assert "lax" not in sent and sent[:3] == ["nyc"] * 3           # Los Angeles still asleep; the 9-to-5 one first
+    clock.set("2026-11-10 21:00", "America/Chicago")               # 19:00 in Los Angeles; Austin and New York closed
     engine(store, clock, [box(1)], {mb.address: mb}, leads=leads).run()
-    assert {a.split("@")[1][:3] for a in mb.to()} == {"nyc", "lax"}
+    assert {a.split("@")[1][:3] for a in mb.to()[len(sent):]} <= {"lax"} and "lax" in {a.split("@")[1][:3] for a in mb.to()}
     clock.set("2026-11-14 11:00", "America/Chicago")               # a Saturday
     before = len(mb.sent)
     engine(store, clock, [box(1)], {mb.address: mb}, leads=leads).run()
