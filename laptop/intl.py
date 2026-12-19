@@ -302,6 +302,7 @@ def go(root: Path = ROBOTS_DIR, conf: Path = CONF_DIR, *, source: str = "", run=
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(line_buffering=True)            # in order with the robots' own lines
     ap = argparse.ArgumentParser(prog="robots intl", description=__doc__.split("\n\n")[0])
     ap.add_argument("what", nargs="?", default="plan", choices=("plan", "go"))
     a = ap.parse_args(argv)

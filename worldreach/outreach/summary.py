@@ -18,10 +18,14 @@ def summary_data(store, start: float, end: float) -> dict:
     """Counts of one time window, from the outreach memory (data/outreach.sqlite)."""
     d = {"first": 0, "followup": 0, "bounced": 0, "not_found": 0, "blocked": 0, "positive": 0, "other": 0,
          "negative": 0, "per_box": {}, "hot": []}
-    for r in store.q("SELECT mailbox, step, status FROM sends WHERE sent_at >= ? AND sent_at <= ?", (start, end)):
+    # "own" = one of this robot's conversations; a mailbox's history carried over from a clinic robot (robots intl go)
+    # counts for the mailbox's own lines (its real traffic) but not as this robot's e-mails
+    for r in store.q("SELECT mailbox, step, status, EXISTS (SELECT 1 FROM threads t WHERE t.email = sends.email) AS own "
+                     "FROM sends WHERE sent_at >= ? AND sent_at <= ?", (start, end)):
         box = d["per_box"].setdefault((r["mailbox"] or "").lower(), {"sent": 0, "bounced": 0})
         if r["status"] in ("sent", "invalid") and r["step"] >= 1:
-            d["first" if r["step"] == 1 else "followup"] += 1
+            if r["own"]:
+                d["first" if r["step"] == 1 else "followup"] += 1
             box["sent"] += 1
         if r["status"] in ("invalid", "bounced", "blocked"):
             d["bounced"] += 1
@@ -49,7 +53,8 @@ def summary_data(store, start: float, end: float) -> dict:
 def totals(store) -> dict:
     t = {"businesses": 0, "emails": 0, "replies": 0, "positive": 0}
     t["businesses"] = store.q("SELECT COUNT(*) AS n FROM threads WHERE step >= 1")[0]["n"]
-    t["emails"] = store.q("SELECT COUNT(*) AS n FROM sends WHERE status IN ('sent','invalid')")[0]["n"]
+    t["emails"] = store.q("SELECT COUNT(*) AS n FROM sends WHERE status IN ('sent','invalid') AND "
+                          "EXISTS (SELECT 1 FROM threads t WHERE t.email = sends.email)")[0]["n"]
     for r in store.q("SELECT kind, COUNT(DISTINCT email) AS n FROM replies GROUP BY kind"):
         if r["kind"] in KINDS:
             t["replies"] += r["n"]

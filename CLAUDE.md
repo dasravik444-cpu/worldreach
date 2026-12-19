@@ -38,3 +38,14 @@ commands to type, one per line, and say what each does. They want straight answe
 - Sending hours (owner, 18-19 Dec 2026): in the business's own time zone (each city's timezone), Monday to Friday there:
   about 72% of the day's e-mails 9:00-17:00 (core_share), follow-ups and leftovers 7:00-9:00 and 17:00-20:00, never at
   night; daily totals unchanged (config/outreach.toml). Don't change it without the owner.
+- Three robots, one code (owner, 19 Dec 2026; built on branch `aurenflow-three`, switched only after his yes): the
+  clinic robots cg/cgw become Aurenflow International 2 and 3 (`wr2` ~/robots/worldreach-2, `wr3` ~/robots/worldreach-3),
+  WorldReach is International 1. TERRITORY (config/territories.toml) decides each robot's lead search and FIRST e-mails:
+  wr us-east (12 Eastern cities), wr2 uk-ireland, wr3 us-west (Central, Mountain, Pacific); follow-ups and replies stay
+  with the robot that wrote first. No Canada, Australia or New Zealand (software-collected addresses banned there).
+  One Sheet (WorldReach's): shared country lead tabs and Do Not Contact, own tabs with " (Intl 2)" / " (Intl 3)"
+  (worldreach/instance.py). Before a first e-mail the other robots' memories are read (outreach/peers.py). Each robot
+  writes data/stats.json (outreach/stats.py) for the owner's desktop widget (built elsewhere). laptop/intl.py
+  ( robots intl / robots intl go ) does the switch: mailboxes keep their warm-up state; the clinic conversations do not
+  come along. Every kind of business on the map is in scope; health care is still out until the owner answers whether
+  "drop it" meant the clinic conversations or health care as a kind. Volume unchanged. docs/THREE-ROBOTS.md.
