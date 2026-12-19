@@ -106,7 +106,7 @@ def test_too_long_is_dropped(ollama):
 def test_an_older_ollama_without_the_think_switch(ollama):
     ollama.status = 400
     ollama.answer = {"reads_as": "interested", "summary": "x", "suggested_reply": "Hi, happy to help.\n\nRavik"}
-    assert _help()["suggested"] == "Hi, happy to help.\n\nRavik"
+    assert _help()["suggested"].startswith("Hi, happy to help.\n\n")
     assert "think" in ollama.seen[0] and "think" not in ollama.seen[-1]
 
 
@@ -123,3 +123,40 @@ def test_at_most_a_few_calls_per_run(ollama):
     for _ in range(localai.MAX_CALLS + 5):
         _help()
     assert len(ollama.seen) == localai.MAX_CALLS
+
+
+def test_every_draft_closes_on_a_call_with_the_owners_number_from_the_settings(ollama):
+    ollama.answer = {"reads_as": "question", "summary": "They ask what it costs for a cafe.",
+                     "suggested_reply": "Hi, thanks for your reply. You asked what this would cost for Blue Cafe. The "
+                                        "most relevant answer for your cafe is best given on a quick 5-minute call."
+                                        "\n\nBest,\nRavik"}
+    h = _help(phone="+91 82409 00000")
+    assert h["suggested"] == ("Hi, thanks for your reply. You asked what this would cost for Blue Cafe. The most "
+                              "relevant answer for your cafe is best given on a quick 5-minute call.\n\n"
+                              "You can call me on +91 82409 00000 whenever suits you, or if you are "
+                              "free, we can do a short Google Meet instead: just tell me a time.\n\nRavik")
+    prompt = ollama.seen[0]["messages"][1]["content"]
+    assert "5-minute call" in prompt and "what they asked" in prompt and "do not sign off" in prompt
+    assert "82409" not in prompt                                   # the number never goes to the AI
+
+
+def test_the_close_says_5_minutes_when_the_ai_did_not(ollama):
+    ollama.answer = {"reads_as": "interested", "summary": "x", "suggested_reply": "Hi, glad it is of interest."}
+    assert "call me on +91 82409 00000 for 5 minutes whenever" in _help(phone="+91 82409 00000")["suggested"]
+
+
+def test_without_a_number_in_the_settings_the_close_offers_a_call_or_a_meet(ollama):
+    ollama.answer = {"reads_as": "interested", "summary": "x", "suggested_reply": "Hi, glad it is of interest."}
+    h = _help()
+    assert h["suggested"].endswith("a quick 5-minute call or a short Google Meet: just tell me a time that suits "
+                                   "you.\n\nRavik")
+
+
+def test_a_number_the_ai_writes_itself_still_drops_the_draft(ollama):
+    ollama.answer = {"reads_as": "interested", "summary": "x", "suggested_reply": "Hi. Call me on +91 98300 12345."}
+    assert _help(phone="+91 82409 00000")["suggested"] == ""
+
+
+def test_no_call_close_for_a_no(ollama):
+    ollama.answer = {"reads_as": "not interested", "summary": "no", "suggested_reply": "Sorry to bother you."}
+    assert _help(phone="+91 82409 00000")["suggested"] == ""

@@ -114,12 +114,42 @@ def clean_reply(text: str, max_words: int) -> str:
     return t
 
 
+# The call close (Ravik, 19 Dec 2026): every draft to an interested business ends on a quick call. The AI writes the
+# part that answers what they said; this line, with the number from the settings (SENDER_PHONE), is added by the code,
+# because clean_reply drops any number the AI writes itself.
+CALL_CLOSE = ("You can call me on {phone}{minutes} whenever suits you, or if you are free, we can do a short "
+              "Google Meet instead: just tell me a time.")
+CALL_CLOSE_NO_PHONE = ("If you are free, we can do a quick 5-minute call or a short Google Meet: just tell me a time "
+                       "that suits you.")
+_SIGN_OFF = re.compile(r"^(best|best wishes|thanks|thank you|many thanks|regards|kind regards|cheers|warm regards|"
+                       r"all the best|talk soon)[,.!]?$", re.I)
+
+
+def call_close(phone: str, said_five_minutes: bool = False) -> str:
+    phone = re.sub(r"\s+", " ", phone or "").strip()
+    if not phone:
+        return CALL_CLOSE_NO_PHONE
+    return CALL_CLOSE.format(phone=phone, minutes="" if said_five_minutes else " for 5 minutes")
+
+
+def strip_sign_off(text: str, first_name: str = "") -> str:
+    """The draft without a closing "Best,\nRavik" (the code adds the call line and the name after it)."""
+    lines = (text or "").rstrip().split("\n")
+    first = (first_name or "").strip().lower()
+    while lines and (not lines[-1].strip() or _SIGN_OFF.match(lines[-1].strip())
+                     or (first and lines[-1].strip().strip(",.").lower() in (first, first + " das"))):
+        lines.pop()
+    return "\n".join(lines).rstrip()
+
+
 def reply_help(*, business: str, their_text: str, our_business: str, sender_name: str, offer: str,
-               rules: str = "", max_words: int = 90) -> dict | None:
-    """How a business's reply reads, in a few words, and a suggested answer. None when the AI is off or unsure."""
+               rules: str = "", max_words: int = 90, phone: str = "") -> dict | None:
+    """How a business's reply reads, in a few words, and a suggested answer that closes on a quick call (with the
+    owner's number from the settings). None when the AI is off or unsure. Only ever shown to the owner as a draft."""
     their = (their_text or "").strip()
     if not their:
         return None
+    first = (sender_name or "").split(" ")[0]
     system = ("You help a small business owner answer replies to their sales e-mails. You never invent facts, prices, "
               "dates, phone numbers, links or results. You write plain, friendly, short English, like a person, not "
               "a marketer. " + (rules.strip() + " " if rules else ""))
@@ -128,11 +158,13 @@ def reply_help(*, business: str, their_text: str, our_business: str, sender_name
             "1. reads_as: is this answer 'interested', a 'question', 'not interested', 'automatic' (a machine: "
             "ticket number, out of office, 'we have received your request') or 'other'?\n"
             "2. summary: what they want, in at most 20 words.\n"
-            f"3. suggested_reply: a reply from {sender_name or 'me'} (under {max_words} words, no subject line). If "
-            "they asked something we cannot know (a price, a date, a result), say the owner will confirm it on a "
-            "short call instead of making it up. Ask for a good time for a 10-minute call. Sign with the first name "
-            f"{(sender_name or '').split(' ')[0] or 'only'}. If reads_as is 'not interested' or 'automatic', "
-            "suggested_reply is an empty string.")
+            f"3. suggested_reply: a reply from {sender_name or 'me'} (under {max_words - 30} words, no subject line). "
+            "Start with a short greeting and thank them. Then refer to exactly what they asked or said, in their own "
+            "terms. Do not answer anything we cannot know (a price, a date, a result). End with one sentence saying "
+            "that the most relevant answer to their question, for their business, is best given on a quick 5-minute "
+            "call. Do not write a phone number, a link, a day or a time, and do not sign off: the owner's number and "
+            "name are added after your text. If reads_as is 'not interested' or 'automatic', suggested_reply is an "
+            "empty string.")
     data = ask_json(system, user, REPLY_SCHEMA)
     if not data:
         return None
@@ -142,6 +174,10 @@ def reply_help(*, business: str, their_text: str, our_business: str, sender_name
     summary = re.sub(r"\s+", " ", str(data.get("summary") or "")).strip()[:200]
     suggested = "" if reads in ("not interested", "automatic") else clean_reply(str(data.get("suggested_reply") or ""),
                                                                                   max_words)
+    suggested = strip_sign_off(suggested, first)
+    if suggested:
+        five = bool(re.search(r"\b(5|five)[- ]minute", suggested, re.I))
+        suggested = f"{suggested}\n\n{call_close(phone, five)}" + (f"\n\n{first}" if first else "")
     return {"reads_as": reads, "summary": summary, "suggested": suggested}
 
 
