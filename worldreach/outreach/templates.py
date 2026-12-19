@@ -463,9 +463,9 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
     # To a business that answered "yes" / "send details": the overview, at once, in the same conversation.
     "auto_reply": """{greeting}
 
-Thanks for getting back to me. The 3-page overview is attached: what we would set up for {business}, what the messages look like, and the online ads we can run for you.
+Thanks for getting back to me. As you asked, the 3-page overview is attached: what we would set up for {business}, what the messages look like, and the online ads we can run for you.
 
-The easiest next step is a 5-minute call.{booking_line} Just reply with a day and time that suits you{whatsapp_line}.
+The most relevant answer for {business}, what we would set up first and what it would change for you, is easiest to give on a quick 5-minute call. {call_line}{booking_line}
 
 {sender_first}
 {sender_business}""",
@@ -481,7 +481,7 @@ LANGS = {"en": EN}
 PLACEHOLDERS = {"ads", "greeting", "intro", "pain", "what", "math", "fact", "topic", "cta", "cta2", "business", "first_name",
                 "first_name_or_there", "audience", "people", "place", "usp", "sender_name", "sender_first",
                 "sender_business", "sender_phone", "sender_address", "sender_website", "footer", "phone_line",
-                "address_line", "source_line", "booking_line", "whatsapp_line"}
+                "call_line", "address_line", "source_line", "booking_line", "whatsapp_line"}
 
 
 class _Keep(dict):
@@ -556,6 +556,11 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
         "phone_line": f"\nWhatsApp / phone: {phone}" if phone else "",
         "address_line": f"{address}\n\n" if address else "\n",
         "booking_line": "", "whatsapp_line": f", or message me on WhatsApp: {phone}" if phone else "",
+        # The call close (Ravik, 19 Dec 2026): his number from the settings, or a short Google Meet.
+        "call_line": (f"You can call me on {phone} whenever suits you, or if you are free, we can do a short Google "
+                      "Meet instead: just reply with a time." if phone else
+                      "If you are free, we can do it by phone or a short Google Meet: just reply with a time that "
+                      "suits you."),
     }
     if s.get("booking_link"):
         ctx["booking_line"] = f" You can pick a time here: {s['booking_link']}"

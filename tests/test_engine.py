@@ -148,6 +148,10 @@ def test_a_plain_yes_gets_the_overview_at_once_and_the_owner_is_told(tmp_path, m
     assert [str(m["To"]) for m in overview] == ["owner1@business1.com"]
     assert [p.get_filename() for p in overview[0].iter_attachments()] == ["Aurenflow-brochure.pdf"]
     assert body_text(overview[0]).startswith("Hi Dana,")
+    text = body_text(overview[0])                      # it closes on a call (Ravik, 19 Dec 2026)
+    assert "quick 5-minute call" in text and "short Google Meet" in text
+    phone = o["sender"]["phone"]
+    assert (f"call me on {phone}" in text) if phone else ("by phone or a short Google Meet" in text)
     alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
     assert len(alert) == 1 and "2 new replies" in str(alert[0]["Subject"])
     assert "overview PDF went back to them automatically" in body_text(alert[0])
@@ -707,6 +711,7 @@ def test_the_laptops_ai_adds_a_suggested_answer_to_the_owners_alert_and_changes_
     assert "The laptop's AI reads this as: asks a question - They ask about prices." in text
     assert "Hi, happy to explain." in text
     assert asked[0]["their_text"] == "Do you have prices?" and "price" in asked[0]["rules"]
+    assert "phone" in asked[0]                                    # the number for the call close, from the settings
 
 
 def test_without_the_laptops_ai_the_alert_is_as_before(tmp_path, monkeypatch):

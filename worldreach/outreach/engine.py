@@ -46,7 +46,8 @@ REPLY_LABEL = {"positive": "Interested", "negative": "Not interested", "other": 
 AI_OFFER = 'help for local businesses to win more customers: online ads (Google, Facebook, Instagram) and automations that answer enquiries and follow up'
 AI_RULES = 'Never quote a price and never promise results.'
 
-NEXT_STEP = {"positive": "Answer today: offer a 5-minute call (the overview went out by itself if marked so)",
+NEXT_STEP = {"positive": "Answer today: offer a 5-minute call on your number or a short Google Meet (the overview went "
+                         "out by itself if marked so)",
              "negative": "Removed - they will not be contacted again",
              "other": "Read the reply and answer it yourself"}
 NO_REPLY_AFTER_DAYS = 5
@@ -1025,7 +1026,7 @@ class Engine:
         try:
             h = localai.reply_help(business=str(r.get("business") or ""), their_text=str(r.get("text") or ""),
                                    our_business=str(s.get("business") or ""), sender_name=str(s.get("name") or ""),
-                                   offer=AI_OFFER, rules=AI_RULES)
+                                   offer=AI_OFFER, rules=AI_RULES, phone=str(s.get("phone") or ""))
         except Exception:  # noqa: BLE001 - the AI must never stop an e-mail run
             return ""
         return ("\n" + localai.describe(h)) if h else ""
