@@ -117,7 +117,7 @@ def clean_reply(text: str, max_words: int) -> str:
 # The call close (Ravik, 19 Dec 2026): every draft to an interested business ends on a quick call. The AI writes the
 # part that answers what they said; this line, with the number from the settings (SENDER_PHONE), is added by the code,
 # because clean_reply drops any number the AI writes itself.
-CALL_CLOSE = ("You can call me on {phone}{minutes} whenever suits you, or if you are free, we can do a short "
+CALL_CLOSE = ("{start}call or WhatsApp me on {phone} whenever suits you, or if you are free, we can do a short "
               "Google Meet instead: just tell me a time.")
 CALL_CLOSE_NO_PHONE = ("If you are free, we can do a quick 5-minute call or a short Google Meet: just tell me a time "
                        "that suits you.")
@@ -129,7 +129,8 @@ def call_close(phone: str, said_five_minutes: bool = False) -> str:
     phone = re.sub(r"\s+", " ", phone or "").strip()
     if not phone:
         return CALL_CLOSE_NO_PHONE
-    return CALL_CLOSE.format(phone=phone, minutes="" if said_five_minutes else " for 5 minutes")
+    return CALL_CLOSE.format(phone=phone, start="You can " if said_five_minutes else
+                             "For a quick 5-minute call, you can ")
 
 
 def strip_sign_off(text: str, first_name: str = "") -> str:

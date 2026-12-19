@@ -133,7 +133,7 @@ def test_every_draft_closes_on_a_call_with_the_owners_number_from_the_settings(o
     h = _help(phone="+91 82409 00000")
     assert h["suggested"] == ("Hi, thanks for your reply. You asked what this would cost for Blue Cafe. The most "
                               "relevant answer for your cafe is best given on a quick 5-minute call.\n\n"
-                              "You can call me on +91 82409 00000 whenever suits you, or if you are "
+                              "You can call or WhatsApp me on +91 82409 00000 whenever suits you, or if you are "
                               "free, we can do a short Google Meet instead: just tell me a time.\n\nRavik")
     prompt = ollama.seen[0]["messages"][1]["content"]
     assert "5-minute call" in prompt and "what they asked" in prompt and "do not sign off" in prompt
@@ -142,7 +142,8 @@ def test_every_draft_closes_on_a_call_with_the_owners_number_from_the_settings(o
 
 def test_the_close_says_5_minutes_when_the_ai_did_not(ollama):
     ollama.answer = {"reads_as": "interested", "summary": "x", "suggested_reply": "Hi, glad it is of interest."}
-    assert "call me on +91 82409 00000 for 5 minutes whenever" in _help(phone="+91 82409 00000")["suggested"]
+    assert ("For a quick 5-minute call, you can call or WhatsApp me on +91 82409 00000 whenever"
+            in _help(phone="+91 82409 00000")["suggested"])
 
 
 def test_without_a_number_in_the_settings_the_close_offers_a_call_or_a_meet(ollama):

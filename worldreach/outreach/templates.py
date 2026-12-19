@@ -557,7 +557,7 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
         "address_line": f"{address}\n\n" if address else "\n",
         "booking_line": "", "whatsapp_line": f", or message me on WhatsApp: {phone}" if phone else "",
         # The call close (Ravik, 19 Dec 2026): his number from the settings, or a short Google Meet.
-        "call_line": (f"You can call me on {phone} whenever suits you, or if you are free, we can do a short Google "
+        "call_line": (f"You can call or WhatsApp me on {phone} whenever suits you, or if you are free, we can do a short Google "
                       "Meet instead: just reply with a time." if phone else
                       "If you are free, we can do it by phone or a short Google Meet: just reply with a time that "
                       "suits you."),
