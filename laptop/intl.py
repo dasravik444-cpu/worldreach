@@ -5,7 +5,7 @@
 
 What "go" does, in this order (every step can be run again; a finished step is skipped):
   1. ~/robots/worldreach-2 and ~/robots/worldreach-3: WorldReach's code (a copy of the same branch as wr).
-  2. Their settings.txt: the clinic robot's sender details and mailboxes (cg -> wr2, cgw -> wr3), WorldReach's Google
+  2. Their settings.txt: the clinic robot's sender details and mailboxes (cgw -> wr2, cg -> wr3; owner, 20 Dec 2026: to match his session names), WorldReach's Google
      Sheet and Google key, ROBOT_ID, MARKETS and TERRITORY. Clinic-only settings stay behind (their names are shown).
   3. Their memory: each mailbox's warm-up state and sending history from the clinic robot (so no limit, ramp or brake
      changes: the owner's rule), but NOT the clinic conversations; WorldReach's lead databases of the cities they
@@ -45,8 +45,8 @@ class New:
 
 
 NEW = [
-    New("wr2", "worldreach-2", "cg", "clinicgrowth", "gb,ie", "uk-ireland", "Aurenflow International 2 (UK, Ireland)"),
-    New("wr3", "worldreach-3", "cgw", "clinicgrowth-intl", "us", "us-west", "Aurenflow International 3 (rest of the US)"),
+    New("wr2", "worldreach-2", "cgw", "clinicgrowth-intl", "gb,ie", "uk-ireland", "Aurenflow International 2 (UK, Ireland)"),
+    New("wr3", "worldreach-3", "cg", "clinicgrowth", "us", "us-west", "Aurenflow International 3 (rest of the US)"),
 ]
 WR_TERRITORY = "us-east"
 # Settings a new robot takes from the clinic robot whose mailboxes it gets (the rest are clinic-only).

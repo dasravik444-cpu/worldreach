@@ -39,7 +39,8 @@ commands to type, one per line, and say what each does. They want straight answe
   about 72% of the day's e-mails 9:00-17:00 (core_share), follow-ups and leftovers 7:00-9:00 and 17:00-20:00, never at
   night; daily totals unchanged (config/outreach.toml). Don't change it without the owner.
 - Three robots, one code (owner, 19 Dec 2026; built on branch `aurenflow-three`, switched only after his yes): the
-  clinic robots cg/cgw become Aurenflow International 2 and 3 (`wr2` ~/robots/worldreach-2, `wr3` ~/robots/worldreach-3),
+  clinic robots cgw/cg become Aurenflow International 2 and 3 (`wr2` ~/robots/worldreach-2 with cgw's mailboxes, `wr3`
+  ~/robots/worldreach-3 with cg's; swapped 20 Dec 2026 to match the owner's session names; switched 19 Dec 2026),
   WorldReach is International 1. TERRITORY (config/territories.toml) decides each robot's lead search and FIRST e-mails:
   wr us-east (12 Eastern cities), wr2 uk-ireland, wr3 us-west (Central, Mountain, Pacific); follow-ups and replies stay
   with the robot that wrote first. No Canada, Australia or New Zealand (software-collected addresses banned there).

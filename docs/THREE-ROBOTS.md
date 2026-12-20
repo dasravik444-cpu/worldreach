@@ -41,7 +41,7 @@ shows exactly what will be done and changes nothing.
 ```
 robots intl go
 ```
-does it: makes wr2 and wr3 from cg and cgw, gives WorldReach its US East cities, and switches cg and cgw off for
+does it: makes wr2 from cgw and wr3 from cg (their mailboxes), gives WorldReach its US East cities, and switches cg and cgw off for
 good (their folders and memory stay).
 
 ```
