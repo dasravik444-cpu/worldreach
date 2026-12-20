@@ -51,7 +51,12 @@ REPORT_COLUMNS = ["Campaign", "Date", "Run started", "Minutes", "Plan day", "Sch
 
 
 class SheetsError(RuntimeError):
-    pass
+    """transient: the network or Google's servers failed (no internet, DNS, a timeout, HTTP 429/5xx) - trying again
+    in a few minutes may work; otherwise (403, 404, a wrong tab) it needs the owner."""
+
+    def __init__(self, message: str = "", transient: bool = False):
+        super().__init__(message)
+        self.transient = transient
 
 
 def col_letter(idx: int) -> str:
@@ -109,27 +114,33 @@ class SheetsClient:
         self.email = getattr(credentials, "service_account_email", "") or ""
         self.s = session
         self.calls = 0
+        self.sleep = time.sleep
+
+    TRIES = 5                       # waits of 5, 10, 20 and 40 seconds between: a DNS hiccup of about a minute passes
+    RETRY_STATUSES = (429, 500, 502, 503, 504)
 
     def _req(self, method: str, url: str, **kw):
         delay = 5
-        for attempt in range(4):
+        for attempt in range(self.TRIES):
+            last = attempt == self.TRIES - 1
             self.calls += 1
             try:
                 r = self.s.request(method, url, timeout=60, **kw)
             except Exception as exc:  # network trouble
-                if attempt == 3:
-                    raise SheetsError(f"Sheets API unreachable: {exc}") from exc
-                time.sleep(delay)
+                if last:
+                    raise SheetsError(f"Sheets API unreachable: {exc}", transient=True) from exc
+                self.sleep(delay)
                 delay *= 2
                 continue
-            if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
-                time.sleep(delay)
+            if r.status_code in self.RETRY_STATUSES and not last:
+                self.sleep(delay)
                 delay *= 2
                 continue
             if r.status_code >= 400:
-                raise SheetsError(f"Sheets API HTTP {r.status_code}: {_error_text(r)}{self._hint(r)}")
+                raise SheetsError(f"Sheets API HTTP {r.status_code}: {_error_text(r)}{self._hint(r)}",
+                                  transient=r.status_code in self.RETRY_STATUSES)
             return r.json() if r.content else {}
-        raise SheetsError("Sheets API retries exhausted")
+        raise SheetsError("Sheets API retries exhausted", transient=True)
 
     def _hint(self, r) -> str:
         if r.status_code == 404:
