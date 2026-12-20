@@ -180,7 +180,7 @@ def test_an_email_that_may_have_gone_out_is_not_sent_again_nor_followed_up(tmp_p
     assert sorted(mb.to()) == ["owner2@ausbiz2.com", "owner3@ausbiz3.com"]
     t = store.thread("owner1@ausbiz1.com")
     assert t["stage"] == "unsure" and t["next_due"] is None and store.msgids(t)
-    assert store.sent_on(box(1).key, eng._day()) == 2                   # not counted as sent
+    assert store.sent_on(box(1).key, eng._day()) == 3      # counted for the limits: Gmail counts it if it went
     assert any("may have been sent" in n for n in summary["notes"])
     for day in ("2026-11-11", "2026-11-12", "2026-11-16", "2026-11-17", "2026-11-23"):
         for h in (9, 11, 14):

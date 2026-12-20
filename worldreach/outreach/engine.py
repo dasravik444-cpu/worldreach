@@ -938,12 +938,17 @@ class Engine:
                 self._set_status(lead, STATUS_FOLLOWUP.format(n=step - 1))
 
     def _record_unsure(self, item: Item, msg, res) -> None:
-        """The connection broke while the message was going out: the provider may have it. No send is counted, but
-        this business gets nothing more from the robot (no second copy, no follow-up); its Message-ID is kept, so
+        """The connection broke while the message was going out: the provider may have it. It counts as sent for the
+        mailbox's daily limits and brakes (Gmail counts it if it went: the limits must never be looser than before),
+        and this business gets nothing more from the robot (no second copy, no follow-up); its Message-ID is kept, so
         a reply is still recognised. The owner can look in the mailbox's Sent folder."""
         now, addr = self.now(), item.email
         msgid = res.msgid or msg["Message-ID"]
         with self.store.tx():
+            self.store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,msgid,sent_at,day,status,error) "
+                                    "VALUES(?,?,?,?,?,?,?,?,?)",
+                                    (addr, item.lead.key, item.box, item.step, msgid, now, self._day(), "sent",
+                                     f"unsure: {res.detail}"[:300]))
             if item.thread is None:
                 self.store.conn.execute(
                     "INSERT OR IGNORE INTO threads(email,lead_key,lead_id,business,domain,market,mailbox,stage,step,"
