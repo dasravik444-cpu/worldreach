@@ -382,6 +382,7 @@ case "$cmd" in
   ai)       ai "$@" ;;
   intl)     python3 "$KIT/intl.py" "$@" ;;
   stats)    for id in $ALL; do robot "$id"; f="$DIR/data/stats.json"; [ "$KIND" = runsh ] && [ -f "$f" ] && echo "$f"; done ;;
+  net)      python3 "$KIT/netwatch.py" show ;;
   wr|wr2|wr3|ar|cg|cgw|pp) one_robot "$cmd" "$@" ;;
   help|-h|--help)
     cat <<EOF
@@ -396,6 +397,7 @@ robots - your outreach robots on this laptop ($(echo $ALL | wc -w)):
   robots ai install   the free AI helper (Ollama) on the graphics card;  robots ai status | test | on | off
   robots intl         the plan that turns cg/cgw into Aurenflow International 2/3 ( robots intl go  does it)
   robots stats        where each robot's numbers file is (data/stats.json, for the desktop widget)
+  robots net          the internet connection: drops today and the last changes (the connection watch)
 One robot:  $ALL  - with the same words as on the tablet ( wr help ).
 EOF
     ;;

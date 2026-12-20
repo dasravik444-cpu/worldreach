@@ -254,8 +254,31 @@ services() {
     case "$id" in wr2|wr3) [ -d "$ROBOTS_DIR/$folder/.git" ] || continue ;; esac
     unit "$id" "$folder" "$kind"; made="$made robot-$id"
   done <<< "$ROBOTS"
+  netwatch_unit; made="$made robots-netwatch"
   "$SYSTEMCTL" --user daemon-reload >/dev/null 2>&1 || [ "$SKIP_SYSTEM" = 1 ] || warn "  (the service manager did not reload)"
+  [ "$SKIP_SYSTEM" = 1 ] || "$SYSTEMCTL" --user enable --now robots-netwatch.service >/dev/null 2>&1 || true
   echo " $made"
+}
+
+netwatch_unit() {     # the connection watch (laptop/netwatch.py): logs every internet drop; reads only, sends nothing
+  local kit="$ROBOTS_DIR/worldreach/laptop"
+  {
+    echo "# The laptop's connection watch (made by laptop/install.sh; it writes this file again on every run)."
+    echo "[Unit]"
+    echo "Description=Robots: connection watch (logs internet drops)"
+    echo "StartLimitIntervalSec=0"
+    echo
+    echo "[Service]"
+    echo "Type=simple"
+    echo "ExecStart=/usr/bin/python3 $kit/netwatch.py serve"
+    echo "Restart=always"
+    echo "RestartSec=30"
+    echo "Nice=10"
+    echo
+    echo "[Install]"
+    echo "WantedBy=default.target"
+  } > "$UNIT_DIR/robots-netwatch.service.new"
+  mv -f "$UNIT_DIR/robots-netwatch.service.new" "$UNIT_DIR/robots-netwatch.service"
 }
 
 commands() {
