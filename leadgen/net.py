@@ -397,6 +397,11 @@ class Http:
         low = text.lower()
         dns_markers = ("name resolution", "name or service not known", "could not resolve", "couldn't resolve",
                        "nodename nor servname", "getaddrinfo failed", "no address associated", "resolve host")
+        if "temporary failure in name resolution" in low or "eai_again" in low:
+            # the resolver did not answer (EAI_AGAIN), not "no such domain": never a reason to call a site dead
+            if not self.network_ok(fresh=True):
+                return NetworkDown("network unavailable (DNS failing for well-known hosts)", url=url)
+            return Transient("DNS lookup failed for now (temporary failure in name resolution)", url=url)
         if any(m in low for m in dns_markers):
             if not self.network_ok():
                 return NetworkDown("network unavailable (DNS failing for well-known hosts)", url=url)

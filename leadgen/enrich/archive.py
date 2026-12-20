@@ -15,6 +15,7 @@ from __future__ import annotations
 import gzip
 import json
 import threading
+import time
 import zlib
 from collections import Counter
 from urllib.parse import urlsplit
@@ -29,6 +30,7 @@ DATA = "https://data.commoncrawl.org"
 PAGE_MIMES = ("text/html", "application/xhtml+xml", "text/plain", "application/xml", "text/xml")
 ROOT_ALIASES = ("/index.html", "/index.htm", "/index.php", "/home")
 PREFERRED = ("contact", "about", "location", "visit", "info", "hours")
+IDS_RETRY_S = 300.0                 # the list of crawls could not be read: ask again after this long
 
 
 def page_key(url: str) -> str:
@@ -43,6 +45,7 @@ class CommonCrawl:
         self.http = http
         self.n_crawls, self.interval, self.limit, self.max_lookups = crawls, interval, limit, max_lookups
         self._ids: list[str] | None = None
+        self._ids_retry_at = 0.0            # the crawl list could not be read: asked again from this time on
         self._lock = threading.Lock()
         self.lookups = 0
         # The index is often slow (HTTP 504): a few timeouts in a row only pause it for ten minutes.
@@ -55,14 +58,18 @@ class CommonCrawl:
     def crawl_ids(self) -> list[str]:
         """The newest crawls (about one a month), newest first."""
         with self._lock:
-            if self._ids is None:
+            if self._ids is None or (not self._ids and self._ids_retry_at and time.time() >= self._ids_retry_at):
                 try:
                     r = self.http.get(f"{INDEX}/collinfo.json", service="commoncrawl", interval=self.interval, timeout=30,
                                       retries=1, browser=False)
                     self._ids = [c["id"] for c in r.json()][: self.n_crawls] if r.status == 200 else []
+                    # a server error (5xx) is asked again later too; any other answer is final for this run
+                    self._ids_retry_at = time.time() + IDS_RETRY_S if r.status >= 500 else 0.0
                 except (FetchError, BreakerOpen, ValueError, KeyError, TypeError) as exc:
                     log.info("Common Crawl index list not available: %s", exc)
                     self._ids = []
+                    # a dropped connection or DNS hiccup must not switch the archive off for the whole run
+                    self._ids_retry_at = time.time() + IDS_RETRY_S
             return self._ids
 
     def captures(self, domain: str) -> dict[str, dict]:
