@@ -256,3 +256,33 @@ def test_a_job_that_found_no_internet_is_tried_again_every_few_minutes(monkeypat
     assert st["jobs"]["summary"]["result"] == "ok"
     clock["t"] += 600
     assert robot.pick_due(clock["t"], st, off) is None        # and not sent twice
+
+
+def test_the_lead_search_and_its_e_mail_hunt_both_fit_in_the_jobs_time_limit(monkeypatch):
+    for host in ("laptop", ""):
+        monkeypatch.setenv("ROBOT_HOST", host)
+        for name in ("leads", "leads_weekend"):
+            job = robot.JOBS[name]
+            cmd = robot.command(job, {})
+            minutes, hunt = int(cmd[cmd.index("--minutes") + 1]), int(cmd[cmd.index("--hunt-minutes") + 1])
+            assert minutes + hunt <= job.timeout_min - 10, (host, name, minutes, hunt)
+    monkeypatch.setenv("ROBOT_HOST", "laptop")
+    cmd = robot.command(robot.JOBS["leads"], {"ROBOT_LEAD_MINUTES": "45"})
+    assert cmd[cmd.index("--minutes") + 1] == "45"                       # a shorter search asked for is kept
+
+
+def test_the_morning_update_restarts_a_robot_that_runs_older_code_than_its_folder_holds(monkeypatch):
+    heads = iter(["abc1234", "abc1234"])
+
+    def fake_git(*args, **kw):
+        out = next(heads) if args[0] == "rev-parse" else ""
+        return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(robot, "git", fake_git)
+    monkeypatch.setattr(robot, "starts_cleanly", lambda: True)
+    monkeypatch.setitem(robot._running, "commit", "old0001")
+    result, updated = robot.do_update()
+    assert updated and "abc1234" in result and "old0001" in result
+    heads = iter(["abc1234", "abc1234"])
+    monkeypatch.setitem(robot._running, "commit", "abc1234")
+    assert robot.do_update() == ("ok: already the newest version", False)

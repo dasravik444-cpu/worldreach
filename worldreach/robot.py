@@ -303,6 +303,9 @@ def starts_cleanly() -> bool:
         return False
 
 
+_running = {"commit": ""}             # the version this scheduler started with (serve)
+
+
 def do_update() -> tuple[str, bool]:
     """git pull; the new version is kept only if it starts cleanly. Returns (result, updated)."""
     old = git("rev-parse", "--short", "HEAD").stdout.strip()
@@ -311,6 +314,11 @@ def do_update() -> tuple[str, bool]:
         return f"failed: git pull: {(pull.stderr or pull.stdout).strip()[-200:]}", False
     new = git("rev-parse", "--short", "HEAD").stdout.strip()
     if new == old:
+        started = _running.get("commit") or ""
+        if started and new and started != new and starts_cleanly():
+            # a newer version reached this folder another way (merged here on the laptop): the scheduler still runs
+            # the code it started with, so it restarts once to use it (20 Dec 2026: wr ran 19 Dec's code for a day)
+            return f"ok: version {new} is on disk, the robot ran {started} - restarting with it", True
         return "ok: already the newest version", False
     if starts_cleanly():
         return f"ok: updated {old} -> {new}", True
@@ -367,9 +375,14 @@ def command(job: Job, settings: dict) -> list[str]:
     run = ["bash", "scripts/run.sh"]
     if job.name in ("leads", "leads_weekend"):
         # The laptop is always on and has the power: a longer search finds more businesses (17 Dec 2026).
-        minutes = str(settings.get("ROBOT_LEAD_MINUTES") or (240 if on_laptop() else 140))
-        hunt = "60" if on_laptop() else "30"
-        return [*run, "leads", "--minutes", minutes, "--hunt-minutes", hunt]
+        hunt = 30
+        wanted = int(float(settings.get("ROBOT_LEAD_MINUTES") or (240 if on_laptop() else 140)))
+        # The search and then the e-mail hunt must both fit inside the job's own time limit: a 240-minute search in a
+        # 200-minute job was stopped every day before its hunt began, with a "failed" alert (20 Dec 2026). The job
+        # keeps its length, so the e-mail runs' hours are exactly as before (a longer job would end inside the UK's
+        # 07:00 sending window of wr2); the laptop still searches longer than the tablet (160 against 140 minutes).
+        minutes = max(10, min(wanted, int(job.timeout_min) - hunt - 10))
+        return [*run, "leads", "--minutes", str(minutes), "--hunt-minutes", str(hunt)]
     if job.name == "hunt":
         return [*run, "hunt", "--minutes", "45"]
     if job.name == "clients":
@@ -467,6 +480,7 @@ def serve() -> int:
         return ALREADY_RUNNING
     st = load_status()
     st["started"] = time.time()
+    _running["commit"] = git("rev-parse", "--short", "HEAD").stdout.strip() if (ROOT / ".git").exists() else ""
     log("robot started")
     prune_logs()
     while not should_stop():

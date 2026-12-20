@@ -178,5 +178,6 @@ def test_laptop_searches_longer(monkeypatch):
     monkeypatch.delenv("ROBOT_HOST", raising=False)
     assert robot.command(job, {})[-3:] == ["140", "--hunt-minutes", "30"]
     monkeypatch.setenv("ROBOT_HOST", "laptop")
-    assert robot.command(job, {})[-3:] == ["240", "--hunt-minutes", "60"]
+    # longer than the tablet, and the search plus its e-mail hunt inside the job's 200 minutes (20 Dec 2026)
+    assert robot.command(job, {})[-3:] == ["160", "--hunt-minutes", "30"]
     assert robot.command(job, {"ROBOT_LEAD_MINUTES": "90"})[-3] == "90"
