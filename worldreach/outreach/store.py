@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS threads (
   lead_key TEXT NOT NULL,
   lead_id TEXT, business TEXT, domain TEXT,
   market TEXT, mailbox TEXT,           -- the country folder ("us") and our address that writes to it
-  stage TEXT NOT NULL,                 -- active | replied | opted_out | bounced | completed | no_reply | stopped
+  stage TEXT NOT NULL,                 -- active | replied | opted_out | bounced | completed | no_reply | stopped | unsure
   step INTEGER NOT NULL DEFAULT 0,     -- e-mails sent so far in this conversation
   subject TEXT, msgids TEXT NOT NULL DEFAULT '[]',
   first_sent REAL, last_sent REAL, next_due REAL,

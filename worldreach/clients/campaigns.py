@@ -368,6 +368,12 @@ class Client:
             if res.ok:
                 self.record(d, now_fn(), res.msgid or msg["Message-ID"])
                 stats["sent"] += 1
+            elif res.status == "unsure":
+                # the connection broke while it went out: it may have arrived, so it counts as sent (never twice)
+                self.record(d, now_fn(), res.msgid or msg["Message-ID"])
+                stats["failed"] += 1
+                stats["note"] = f"sending stopped: the connection broke ({res.detail[:120]})"
+                break
             elif res.status == "invalid":
                 self.record(d, now_fn(), "", "bounced")
                 self.stop(d.customer.email, "address rejected by the mail server", now_fn())

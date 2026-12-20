@@ -82,9 +82,11 @@ class SmtpMailbox(Mailbox):
         self.kind = kind
         self.smtp_host, self.smtp_port, self.imap_host = smtp_host, smtp_port, imap_host
         self.smtp_factory = smtp_factory
-        self.imap_factory = imap_factory or (lambda: imaplib.IMAP4_SSL(self.imap_host, 993))
+        # a timeout, so a server that stops answering cannot hold the whole e-mail run until its time limit
+        self.imap_factory = imap_factory or (lambda: imaplib.IMAP4_SSL(self.imap_host, 993, timeout=self.timeout))
         self.timeout = timeout
         self.smtp = None
+        self._data_started = False
 
     # ------------------------------------------------------------------ sending
     def _connect(self) -> None:
@@ -99,9 +101,27 @@ class SmtpMailbox(Mailbox):
             # smtplib's next login method then sees the closed connection. It is a login refusal.
             raise smtplib.SMTPAuthenticationError(534, b"the server closed the connection during login (password "
                                                        b"refused; Application-specific password required)") from exc
+        self._watch_data(s)
         self.smtp = s
 
+    def _watch_data(self, s) -> None:
+        """Note when the message itself starts to go to the server (smtplib's DATA step). A connection that breaks
+        from then on may have delivered it already: that send is never repeated (no e-mail twice)."""
+        inner = getattr(s, "data", None)
+        if inner is None:
+            return
+
+        def data(m, *a, **kw):
+            self._data_started = True
+            return inner(m, *a, **kw)
+
+        try:
+            s.data = data
+        except AttributeError:
+            pass
+
     def check(self) -> str:
+        self.offline = False
         try:
             self._connect()
             return ""
@@ -110,13 +130,24 @@ class SmtpMailbox(Mailbox):
             hint = (" - it must be an app password (Gmail: 16 letters from myaccount.google.com/apppasswords, with "
                     "2-Step Verification on), not the account's normal password")
             return f"{self.address}: the login was refused ({exc.smtp_code}: {said}){hint}"
-        except (smtplib.SMTPException, OSError, socket.timeout) as exc:
+        except smtplib.SMTPResponseException as exc:
+            # the server answered, with a refusal: not "no internet" (SMTPException is an OSError, so it comes first)
+            return f"{self.address}: could not reach {self.smtp_host}:{self.smtp_port} ({type(exc).__name__}: {exc})"
+        except (smtplib.SMTPServerDisconnected, OSError, socket.timeout) as exc:
+            self.offline = True
+            return f"{self.address}: could not reach {self.smtp_host}:{self.smtp_port} ({type(exc).__name__}: {exc})"
+        except smtplib.SMTPException as exc:
             return f"{self.address}: could not reach {self.smtp_host}:{self.smtp_port} ({type(exc).__name__}: {exc})"
         finally:
             self.close()
 
     def send(self, msg: EmailMessage) -> SendResult:
+        """Send one message. A connection that breaks BEFORE the message went out (a stale connection, a DNS or
+        Wi-Fi drop while connecting) is "network": nothing was sent, trying again is safe (here once at once, in the
+        engine after a pause). A connection that breaks WHILE or AFTER the message went out is "unsure": the server
+        may have taken it, so it is never sent again."""
         for attempt in (1, 2):
+            self._data_started = False
             try:
                 if self.smtp is None:
                     self._connect()
@@ -134,8 +165,17 @@ class SmtpMailbox(Mailbox):
             except (smtplib.SMTPSenderRefused, smtplib.SMTPDataError) as exc:
                 return SendResult(classify_smtp_error(exc.smtp_code, txt(exc.smtp_error)), exc.smtp_code,
                                   txt(exc.smtp_error))
-            except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, OSError, socket.timeout) as exc:
+            except smtplib.SMTPConnectError as exc:
+                # the server answered the connection with a refusal (e.g. 421): a reply, not a network drop - never
+                # tried again here (SMTPException is an OSError, so it must come before the next line)
                 self.close()
+                return SendResult(classify_smtp_error(exc.smtp_code, txt(exc.smtp_error)), exc.smtp_code,
+                                  txt(exc.smtp_error))
+            except (smtplib.SMTPServerDisconnected, OSError, socket.timeout) as exc:
+                self.close()
+                if self._data_started:
+                    return SendResult("unsure", 0, f"the connection broke while the message was being sent "
+                                                   f"({type(exc).__name__}: {exc})")
                 if attempt == 2:
                     return SendResult("network", 0, f"{type(exc).__name__}: {exc}")
             except smtplib.SMTPResponseException as exc:

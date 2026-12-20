@@ -132,11 +132,13 @@ class GraphMailbox(Mailbox):
                                  timeout=self.timeout, **kw)
 
     def check(self) -> str:
+        self.offline = False
         try:
             r = self._call("GET", "/me?$select=mail,userPrincipalName")
         except LoginNeeded as exc:
             return str(exc)
         except Exception as exc:  # noqa: BLE001 - no internet, DNS: say it plainly
+            self.offline = True
             return f"{self.address}: could not reach Microsoft ({type(exc).__name__}: {exc})"
         if r.status_code != 200:
             return f"{self.address}: Microsoft refused ({r.status_code}: {_graph_error(r)[1][:160]})"
@@ -155,15 +157,24 @@ class GraphMailbox(Mailbox):
             if r.status_code not in (200, 201):
                 return self._failed(r)
             draft = _json(r)
-            r2 = self._call("POST", f"/me/messages/{draft.get('id')}/send")
-            if r2.status_code not in (200, 202):
-                self._call("DELETE", f"/me/messages/{draft.get('id')}")     # no half-sent draft left behind
-                return self._failed(r2)
-            return SendResult("sent", msgid=str(draft.get("internetMessageId") or ""))
         except LoginNeeded as exc:
             return SendResult("auth", 401, str(exc))
-        except Exception as exc:  # noqa: BLE001 - connection reset, DNS, timeout
+        except Exception as exc:  # noqa: BLE001 - connection reset, DNS, timeout: only a draft, nothing sent
             return SendResult("network", 0, f"{type(exc).__name__}: {exc}")
+        try:
+            r2 = self._call("POST", f"/me/messages/{draft.get('id')}/send")
+        except LoginNeeded as exc:
+            return SendResult("auth", 401, str(exc))
+        except Exception as exc:  # noqa: BLE001 - the send request may have reached Microsoft: never sent twice
+            return SendResult("unsure", 0, f"the connection broke while the message was being sent "
+                                           f"({type(exc).__name__}: {exc})")
+        if r2.status_code not in (200, 202):
+            try:
+                self._call("DELETE", f"/me/messages/{draft.get('id')}")     # no half-sent draft left behind
+            except Exception:  # noqa: BLE001 - a draft left over does no harm
+                pass
+            return self._failed(r2)
+        return SendResult("sent", msgid=str(draft.get("internetMessageId") or ""))
 
     @staticmethod
     def _failed(r) -> SendResult:

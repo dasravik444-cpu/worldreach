@@ -606,6 +606,10 @@ def cmd_summary(a) -> int:
         if res.ok:
             print(f"\nSent to {to} from {box.address}.")
             return 0
+        if res.status == "unsure":
+            print(f"\nThe connection broke while the summary went out from {box.address}: it may have arrived, so it "
+                  "is not sent again.")
+            return 0
         offline = offline or res.status == "network"
     if offline:
         print("\nNo internet connection to the mail server - the robot tries again in a few minutes.")

@@ -11,7 +11,9 @@ from email.utils import formataddr, formatdate, make_msgid
 
 @dataclass
 class SendResult:
-    status: str          # sent | invalid | limit | blocked | temp | auth | network
+    status: str          # sent | invalid | limit | blocked | temp | auth | network | unsure
+    # network: nothing went out (safe to try again); unsure: the connection broke while the message was going out,
+    # so the provider may have it - never sent again
     code: int = 0
     detail: str = ""
     msgid: str = ""      # the Message-ID the provider gave the message, when it replaced ours (Outlook)
@@ -41,6 +43,7 @@ class Mailbox:
     """One sending account. Subclasses: SmtpMailbox (Gmail and others), GraphMailbox (Outlook)."""
     kind = "smtp"
     address = ""
+    offline = False         # check() could not reach the server (no internet, DNS, timeout): not the mailbox's fault
 
     def check(self) -> str:
         """Sign in without sending. "" if it works, else a reason the owner can act on."""

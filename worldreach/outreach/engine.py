@@ -59,6 +59,7 @@ MIN_FOLLOW_UP_GAP_H = 20     # never two e-mails to the same business within thi
 WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
 NETWORK_RETRIES, NETWORK_RETRY_S = 3, 60
+NET_WAITS = (10, 30)        # a mailbox sign-in or inbox read that hit a network error: tried again after these waits
 
 
 @dataclass
@@ -278,6 +279,10 @@ class Engine:
                 self._sync_whatsapp(sheet)
             except SheetsError as exc:
                 self.notes.append(f"Google Sheet error: {exc}")
+                if getattr(exc, "transient", False):
+                    # no internet / DNS / Google busy: nothing was done yet - the robot tries again in a few minutes
+                    # instead of losing the whole hour
+                    self.offline = True
                 return 2, self._summary("sheet error")
         self.by_key = {lead.key: lead for lead in self.leads}
         self._ready_mailboxes()
@@ -389,14 +394,26 @@ class Engine:
                   **{m: t["email"] for t in threads for m in self.store.msgids(t)}}
         for box in self.usable:
             cursor = self.store.box(box.key).get("cursor") or {}
-            try:
-                events, cursor = self._mailer(box).scan(known_emails=known, known_msgids=msgids, cursor=cursor)
-            except Exception as exc:  # noqa: BLE001 - an inbox problem must not stop sending or the Sheet update
-                self.notes.append(f"could not read the inbox of {box.address}: {type(exc).__name__}: {str(exc)[:200]}")
-                if isinstance(exc, (OSError, EOFError)) or type(exc).__name__ == "abort":
-                    self.offline = True         # the connection dropped: the robot tries again in a few minutes
-                if self.live:
-                    self.code = max(self.code, 2)
+            waits = list(NET_WAITS)
+            while True:
+                try:
+                    events, cursor = self._mailer(box).scan(known_emails=known, known_msgids=msgids, cursor=cursor)
+                    break
+                except Exception as exc:  # noqa: BLE001 - an inbox problem must not stop sending or the Sheet update
+                    dropped = isinstance(exc, (OSError, EOFError)) or type(exc).__name__ == "abort"
+                    if dropped and waits and not self.offline:
+                        # reading changes nothing (the cursor moves only after a whole read): safe to try again
+                        self.sleep(waits.pop(0))
+                        continue
+                    events = None
+                    self.notes.append(f"could not read the inbox of {box.address}: {type(exc).__name__}: "
+                                      f"{str(exc)[:200]}")
+                    if dropped:
+                        self.offline = True         # the connection dropped: the robot tries again in a few minutes
+                    if self.live:
+                        self.code = max(self.code, 2)
+                    break
+            if events is None:
                 continue
             with self.store.tx():
                 for ev in events:
@@ -487,6 +504,13 @@ class Engine:
                             subject=subject, body=T.auto_reply(lead, self.o, mailbox_name=box.name),
                             in_reply_to=ids[-1] if ids else "", references=ids, attachments=attach, unsubscribe=False)
         res = self._mailer(box).send(msg)
+        if res.status == "unsure":
+            # it may have gone out: never a second copy from the robot; the owner looks in the Sent folder
+            self.store.conn.execute("UPDATE threads SET auto_replied=?, updated_at=? WHERE email=?",
+                                    (self.now(), self.now(), t["email"]))
+            self.notes.append(f"the overview for {t['business']} may not have gone out (the connection broke): look "
+                              f"in the Sent folder of {box.address} before answering them")
+            return False
         if not res.ok:
             self.notes.append(f"the overview for {t['business']} could not be sent ({res.status}): answer them yourself")
             return False
@@ -569,7 +593,16 @@ class Engine:
             return
         if self.live:
             for box in list(self.usable):
-                if quotas.get(box.key) and (problem := self._mailer(box).check()):
+                if not quotas.get(box.key):
+                    continue
+                problem = self._check_mailbox(box)
+                if problem and getattr(self._mailer(box), "offline", False):
+                    # no internet / DNS: not the mailbox's fault, no alert - the robot tries again in a few minutes
+                    self.notes.append(f"no internet connection to the mail server ({problem[:160]}) - trying again soon")
+                    self.code = max(self.code, 2)
+                    self.offline = True
+                    quotas[box.key] = 0
+                elif problem:
                     self.notes.append(f"no e-mails from this mailbox: {problem}")
                     self.alerts.append(problem)
                     self.code = max(self.code, 2)
@@ -587,6 +620,18 @@ class Engine:
             self.notes.append(f"dry-run: {len(self.preview)} e-mail(s) prepared, nothing sent")
             return
         self._send_all(items)
+
+    def _check_mailbox(self, box) -> str:
+        """Sign in without sending; a network error (DNS, a dropped connection) is tried again after a short wait,
+        a refusal (wrong password, ...) is not. Once the internet was found gone in this run, no more waiting."""
+        mailer = self._mailer(box)
+        problem = mailer.check()
+        for wait in NET_WAITS:
+            if not (problem and getattr(mailer, "offline", False)) or self.offline:
+                break
+            self.sleep(wait)
+            problem = mailer.check()
+        return problem
 
     def _pick(self, quotas: dict[str, int], new_only: bool = False) -> list[Item]:
         e = self.o["email"]
@@ -842,6 +887,9 @@ class Engine:
         self.code = max(self.code, 2)
 
     def _record(self, item: Item, msg, res) -> None:
+        if res.status == "unsure":
+            self._record_unsure(item, msg, res)
+            return
         if res.status not in ("sent", "invalid"):
             return                      # nothing changed; the same e-mail is tried again in a later run
         now, day = self.now(), self._day()
@@ -888,6 +936,26 @@ class Engine:
                                                           "active" if more else "completed", now, addr))
                 self.stats["followups"] += 1
                 self._set_status(lead, STATUS_FOLLOWUP.format(n=step - 1))
+
+    def _record_unsure(self, item: Item, msg, res) -> None:
+        """The connection broke while the message was going out: the provider may have it. No send is counted, but
+        this business gets nothing more from the robot (no second copy, no follow-up); its Message-ID is kept, so
+        a reply is still recognised. The owner can look in the mailbox's Sent folder."""
+        now, addr = self.now(), item.email
+        msgid = res.msgid or msg["Message-ID"]
+        with self.store.tx():
+            if item.thread is None:
+                self.store.conn.execute(
+                    "INSERT OR IGNORE INTO threads(email,lead_key,lead_id,business,domain,market,mailbox,stage,step,"
+                    "subject,msgids,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (addr, item.lead.key, item.lead.lead_id, item.lead.business, email_domain(addr), item.lead.market,
+                     item.box, "unsure", 0, msg["Subject"], jdump([msgid]), now))
+            else:
+                ids = self.store.msgids(item.thread) + [msgid]
+                self.store.conn.execute("UPDATE threads SET stage='unsure', next_due=NULL, msgids=?, updated_at=? "
+                                        "WHERE email=?", (jdump(ids), now, addr))
+        self.notes.append(f"{addr}: the connection broke while the e-mail was going out - it may have been sent, so "
+                          f"it is not sent again (look in the Sent folder of {self._box(item.box).address})"[:300])
 
     def _send_test(self) -> None:
         """The spam test: the first e-mail the next business would get, sent from every mailbox only to the owner's
@@ -996,7 +1064,8 @@ class Engine:
             lead = self.by_key.get(t["lead_key"])
             stage = {"active": "Waiting for reply", "replied": f"Replied ({REPLY_LABEL.get(t['reply_kind'] or '', 'reply')})",
                      "opted_out": "Opted out", "completed": "All e-mails sent", "no_reply": "No reply after follow-ups",
-                     "bounced": "Bounced (bad address)", "stopped": "Stopped (owner took over or removed)"}.get(t["stage"], t["stage"])
+                     "bounced": "Bounced (bad address)", "stopped": "Stopped (owner took over or removed)",
+                     "unsure": "Not sure it went out (connection broke) - not sent again"}.get(t["stage"], t["stage"])
             nums = (lead.whatsapp + [p for p, _ in lead.phones]) if lead else []
             market = self.markets.get(t["market"] or "")
             rows.append([t["lead_id"] or "", t["business"] or "", lead.category_label if lead else "",
@@ -1122,8 +1191,8 @@ class Engine:
             to = str(self.o["sender"].get("notify_email") or "").strip() or box.address
             res = self._mailer(box).send(build_message(sender_name=robot_name(self.o), sender_addr=box.address, to=to,
                                                        subject=subject, body=body, unsubscribe=False))
-            if res.ok:
-                return
+            if res.ok or res.status == "unsure":
+                return                  # unsure: it may have arrived - not a second copy from another mailbox
         self.notes.append("the alert e-mail to you could not be sent (see  wr report  for the replies)")
 
     # ------------------------------------------------------------------ report
