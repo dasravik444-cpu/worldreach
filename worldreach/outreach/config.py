@@ -42,6 +42,7 @@ DEFAULTS: dict = {
         "send_risky": False,              # also addresses the checker is unsure about (worldreach/mail/verify.py)
         "include_unverified": False,      # also guessed info@/contact@ addresses (they bounce more)
         "attachment": "",                 # a PDF on FIRST e-mails: leave empty (attachments from new accounts go to spam)
+        "attach_follow_ups": False,       # the same PDF on the follow-ups too (owner, 20 Dec 2026: config/outreach.toml)
         "boost_categories": [],
         # The offer follows what the business's website shows (no online booking -> AI receptionist, runs ads -> instant
         # replies, no website -> a website), and the first line says what was seen (templates.offer_for).

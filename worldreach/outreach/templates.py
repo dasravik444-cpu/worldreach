@@ -460,7 +460,7 @@ A short follow-up on my note about {topic}. In plain numbers: {math}. We also ru
 {footer}""",
         """{greeting}
 
-Last note from me. If {topic} is not a priority for {business} right now, no problem at all, and I won't write again. If it is, reply "yes" and we'll find 5 minutes for a call; the overview is in my first e-mail.
+Last note from me. If {topic} is not a priority for {business} right now, no problem at all, and I won't write again. If it is, reply "yes" and we'll find 5 minutes for a call; the 3-page overview is attached.
 
 All the best,
 {sender_first}
@@ -484,8 +484,9 @@ I said I would not write again, so only this: the offer stands whenever {topic} 
                      'The 3-page overview is attached. Shall we have a quick 5-minute call? Just reply "yes".',
                      'A 3-page overview is attached. Would a 5-minute call be useful? A reply with "yes" is all it '
                      'takes.'],
-    "cta2_attached": ['Did you get a chance to look at the overview I sent? Would a 5-minute call be worth it?',
-                      'Shall we have a quick 5-minute call this week? A "yes" is enough.'],
+    # The follow-ups carry the overview too (owner, 20 Dec 2026), also in conversations whose first e-mail had none.
+    "cta2_attached": ['The 3-page overview is attached. Would a 5-minute call be worth it?',
+                      'The 3-page overview is attached. Shall we have a quick 5-minute call this week? A "yes" is enough.'],
     # What we also do: online ads (marketing/brochure.json). One short sentence, no price, no promise.
     "ads": ["We can also run your Google, Facebook, Instagram or WhatsApp ads to bring in new customers.",
             "If you want new customers as well, we also run Google, Facebook, Instagram and WhatsApp ad campaigns.",

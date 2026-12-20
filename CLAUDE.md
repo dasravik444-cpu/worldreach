@@ -50,3 +50,7 @@ commands to type, one per line, and say what each does. They want straight answe
   ( robots intl / robots intl go ) does the switch: mailboxes keep their warm-up state; the clinic conversations do not
   come along. Every kind of business on the map is in scope; health care is still out until the owner answers whether
   "drop it" meant the clinic conversations or health care as a kind. Volume unchanged. docs/THREE-ROBOTS.md.
+- The brochure on every e-mail (owner, 20 Dec 2026, reversing the 11 Dec "no PDF on the first e-mail"): the approved
+  Aurenflow-Business-Ads-v5.pdf (INT-2026-12e) on every first e-mail and follow-up ([email] attachment = "brochure",
+  attach_follow_ups = true) and the yes reply, on wr/wr2/wr3 and AR alike; first e-mail wording unchanged except that it
+  says the overview is attached. Volume unchanged. docs/ROBOTS-NOW.md lists the four robots.

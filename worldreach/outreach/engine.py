@@ -749,9 +749,11 @@ class Engine:
         t = item.thread
         ids = self.store.msgids(t)
         subject = t["subject"] if (t["subject"] or "").lower().startswith("re:") else f"Re: {t['subject']}"
+        path = first_pdf(self.o) if self.o["email"].get("attach_follow_ups") else None
         return build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject,
                              body=T.follow_up(item.lead, self.o, item.step - 1, mailbox_name=name),
-                             in_reply_to=ids[-1] if ids else "", references=ids)
+                             in_reply_to=ids[-1] if ids else "", references=ids,
+                             attachments=[(_pdf_name(self.o), path.read_bytes())] if path else None)
 
     # ------------------------------------------------------------------ e-mail: sending
     def _send_all(self, items: list[Item]) -> None:

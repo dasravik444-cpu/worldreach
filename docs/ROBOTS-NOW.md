@@ -12,6 +12,12 @@ public repository. Plant Parlour (`pp`) runs on the same laptop too, but it is n
   - The number is read from the settings: `SENDER_PHONE` for wr/wr2/wr3, `OUTREACH_SENDER_PHONE` for AR. It is
     never written by the AI and never stored in git.
   - Nothing is sent by itself except the reply to a plain "yes".
+- **One brochure, on every outreach e-mail** (owner, 20 Dec 2026).
+  - The approved 3-page Aurenflow brochure, `Aurenflow-Business-Ads-v5.pdf` (edition INT-2026-12e), is attached to
+    every first e-mail, every follow-up and the reply to a "yes", on all four robots.
+  - wr/wr2/wr3 take it from Downloads with `wr pdf` / `wr2 pdf` / `wr3 pdf` (into `data/brochure.pdf`). AR takes it
+    with `ar import` (into `data/attachment-in.pdf`).
+  - The e-mails say the overview is attached. They no longer ask "Shall I send the overview?".
 - **No business is written to by two robots.**
   - All four share the Do Not Contact list in WorldReach's Google Sheet.
   - Before any first e-mail, wr, wr2 and wr3 read each other's memory, and the old clinic robots' memory

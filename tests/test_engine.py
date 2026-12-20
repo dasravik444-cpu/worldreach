@@ -378,6 +378,35 @@ def test_first_emails_carry_the_brochure_and_say_so_and_mention_the_ads(tmp_path
     assert len(follow) == 4 and all(not list(m.iter_attachments()) for m in follow)
 
 
+def test_every_outreach_email_carries_the_brochure_follow_ups_too(tmp_path, monkeypatch):
+    """The owner (20 Dec 2026): the approved brochure on every outreach e-mail, first e-mails and follow-ups, and
+    no e-mail still asks "Shall I send the overview?" when it is attached."""
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "brochure.pdf").write_bytes(b"%PDF-1.4 v5")             # what  wr pdf  puts in place
+    o = outreach_config(email={"attachment": "brochure", "attach_follow_ups": True, "follow_up_days": [1, 2]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(3)
+    for day in ("2026-12-01", "2026-12-02", "2026-12-03"):
+        run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
+    sent = [m for _, m in mb.sent if str(m["To"]) != "owner@example.org"]
+    assert len(sent) == 9                                             # first e-mail and two follow-ups each
+    for m in sent:
+        assert [(p.get_filename(), p.get_content()) for p in m.iter_attachments()] == [("Aurenflow-brochure.pdf",
+                                                                                        b"%PDF-1.4 v5")]
+        text = body_text(m)
+        assert "Shall I send" not in text and "I'll send the 3-page overview" not in text, text
+        assert "attached" in text or "the offer stands" in text, text
+
+
+def test_the_robots_own_settings_put_the_brochure_on_every_email():
+    from worldreach.outreach import config as C
+
+    e = C.load()["email"]
+    assert e["attachment"] == "brochure" and e["attach_follow_ups"] is True
+
 def test_three_emails_first_then_the_next_day_and_the_day_after(tmp_path):
     o = outreach_config(email={"follow_up_days": [1, 2]})
     clock = Clock()

@@ -7,9 +7,12 @@ enabled = true
 # follow-up adding one new fact). Only in their office hours, never two within 20 hours; any reply, "no" or bounce
 # stops them. Follow-ups count towards each mailbox's daily limit.
 follow_up_days = [4, 9]
-# No PDF on the first e-mail (relaunch, 11 Dec 2026, reversing the 1 Dec choice): the 3-page overview goes only to
-# businesses that answer "yes" ([auto_reply]). "brochure" would attach it to every first e-mail again.
-attachment = ""
+# The owner (20 Dec 2026, reversing the 11 Dec relaunch's "no PDF on the first e-mail"): every outreach e-mail carries
+# the approved 3-page brochure (Aurenflow-Business-Ads-v5.pdf, put in place by  wr pdf  as data/brochure.pdf), the
+# first e-mail and the follow-ups, plus the reply to a "yes". "brochure" = that file; "" = no PDF on the first e-mail
+# (only to those who say yes). attach_follow_ups = false leaves the follow-ups without it.
+attachment = "brochure"
+attach_follow_ups = true
 # The business's own office hours, in its own time zone, on its working days. The owner (18 Dec 2026): every e-mail,
 # follow-ups too, between 9 AM and 5 PM at the business, wherever it is. Each lead's city gives its time zone, so a
 # New York gym gets it 9-5 New York time (19:30-03:30 India time in winter, 18:30-02:30 in summer), a London one 9-5
