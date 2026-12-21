@@ -286,3 +286,31 @@ def test_the_morning_update_restarts_a_robot_that_runs_older_code_than_its_folde
     heads = iter(["abc1234", "abc1234"])
     monkeypatch.setitem(robot._running, "commit", "abc1234")
     assert robot.do_update() == ("ok: already the newest version", False)
+
+
+def test_the_daily_backup_zips_the_city_lead_files_into_the_windows_folder_and_keeps_two(tmp_path, monkeypatch):
+    import sqlite3
+    import zipfile
+
+    d = tmp_path / "data"
+    d.mkdir()
+    monkeypatch.setenv("WR_DATA_DIR", str(d))
+    monkeypatch.setattr(robot, "data", lambda: d)
+    win = tmp_path / "win"
+    monkeypatch.setenv("ROBOT_BACKUP_DIR", str(win))
+    for name in ("outreach.sqlite", "us-austin.sqlite", "gb-leeds.sqlite"):
+        c = sqlite3.connect(str(d / name))
+        c.execute("CREATE TABLE t(x)")
+        c.execute("INSERT INTO t VALUES (?)", (name,))
+        c.commit()
+        c.close()
+    for day in ("2026-12-19", "2026-12-20", "2026-12-21"):
+        note = robot.backup_leads(ts(f"{day} 07:45"))
+        assert note.startswith("lead files (2) zipped")
+    zips = sorted(p.name for p in win.glob("leads-*.zip"))
+    assert zips == ["leads-2026-12-20.zip", "leads-2026-12-21.zip"]                 # two days kept
+    with zipfile.ZipFile(win / "leads-2026-12-21.zip") as z:
+        assert sorted(z.namelist()) == ["gb-leeds.sqlite", "us-austin.sqlite"]     # not the memory: that has its own
+    assert not (d / "backups" / ".leads-tmp").exists()
+    monkeypatch.delenv("ROBOT_BACKUP_DIR")
+    assert robot.backup_leads(ts("2026-12-22 07:45")) == ""                        # the tablet: nowhere to put it

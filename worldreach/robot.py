@@ -368,7 +368,54 @@ def do_backup(now: float) -> str:
             done.append(str(folder))
         except OSError:
             continue
-    return f"ok: copied to {', '.join(done)}" if done else "failed: no folder could be written"
+    if not done:
+        return "failed: no folder could be written"
+    leads = backup_leads(now)
+    return f"ok: copied to {', '.join(done)}" + (f"; {leads}" if leads else "")
+
+
+KEEP_LEAD_BACKUPS = 2                  # the lead files are large (hundreds of MB): two days are kept
+
+
+def backup_leads(now: float) -> str:
+    """The city lead files (data/<country>-<city>.sqlite) too, once a day, as one zip in the Windows backup folder
+    only (ROBOT_BACKUP_DIR; owner, 21 Dec 2026). Each file is copied with SQLite's own backup, so a search that is
+    writing to it does not spoil the copy. Never fails the memory's backup; "" when there is nowhere to put it."""
+    extra = os.environ.get("ROBOT_BACKUP_DIR", "").strip()
+    files = sorted(p for p in data().glob("*.sqlite") if p.name != "outreach.sqlite")
+    if not extra or not files:
+        return ""
+    import sqlite3
+    import zipfile
+
+    folder = Path(extra)
+    stamp = datetime.fromtimestamp(now).strftime("%Y-%m-%d")
+    work = data() / "backups" / ".leads-tmp"
+    part = folder / f"leads-{stamp}.zip.part"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        work.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+            for f in files:
+                tmp = work / f.name
+                src = sqlite3.connect(f"file:{f}?mode=ro", uri=True, timeout=60)
+                dst = sqlite3.connect(str(tmp))
+                try:
+                    src.backup(dst)
+                finally:
+                    dst.close()
+                    src.close()
+                z.write(tmp, f.name)
+                tmp.unlink(missing_ok=True)
+        part.replace(folder / f"leads-{stamp}.zip")
+        for old in sorted(folder.glob("leads-*.zip"))[:-KEEP_LEAD_BACKUPS]:
+            old.unlink(missing_ok=True)
+        return f"lead files ({len(files)}) zipped to {folder}"
+    except (OSError, sqlite3.Error) as exc:
+        part.unlink(missing_ok=True)
+        return f"lead files not backed up: {exc}"[:200]
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def command(job: Job, settings: dict) -> list[str]:
