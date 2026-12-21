@@ -13,6 +13,11 @@ MAX_BYTES = 600_000
 ABOUT = re.compile(r"about|story|who-we-are|our-team|services|what-we-do|history", re.I)
 _DROP = re.compile(r"<(script|style|noscript|svg|nav|footer|header|form)\b.*?</\1>", re.S | re.I)
 _TAG = re.compile(r"<[^>]+>")
+# a customer's review ("I've been going to Daria for six years") is not the business speaking about itself
+_TESTIMONIAL = re.compile(r"^\W*(i|i'm|i've|i’ve|i’m|my|me|we've been going|highly recommend)\b|[\"“”]|\b(5 stars?|"
+                          r"highly recommend|best (salon|gym|studio|experience)|amazing experience)\b", re.I)
+# menu, heading and link fragments ("Founder · Colorist Rachel on Instagram", "About | Classical Pilates")
+_FRAGMENT = re.compile(r"[|·•»>]|\b(instagram|facebook|tiktok|click here|read more|learn more|book now)\b", re.I)
 _HREF = re.compile(r"""<a\b[^>]*href=["']([^"'#]+)["']""", re.I)
 
 
@@ -43,7 +48,8 @@ def sentences(text: str) -> list[str]:
     for ln in text.split("\n"):
         for s in re.split(r"(?<=[.!?])\s+", ln):
             n = len(s.split())
-            if 6 <= n <= 45 and not re.search(r"cookie|copyright|©|all rights|privacy|javascript", s, re.I):
+            if 6 <= n <= 45 and not re.search(r"cookie|copyright|©|all rights|privacy|javascript", s, re.I) \
+                    and not _TESTIMONIAL.search(s) and not _FRAGMENT.search(s) and re.search(r"[.!]$", s.strip()):
                 out.append(s.strip())
     seen, uniq = set(), []
     for s in out:

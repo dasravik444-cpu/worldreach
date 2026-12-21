@@ -57,3 +57,19 @@ def test_the_writer_falls_back_to_the_laptop_model(monkeypatch):
 def test_a_chain_is_dropped_by_the_rules():
     q = A.qualify(LEAD, [("https://x", "Find a location near you. Over 300 locations nationwide.")])
     assert q["keep"] is False
+
+
+def test_reviews_fragments_and_invented_words_never_pass(monkeypatch):
+    text = SITE.text_of("<p>I've been going to Daria for roughly six years and she is wonderful.</p>"
+                        "<p>Founder · Colorist Rachel on Instagram and more here</p>"
+                        "<p>Daria opened her massage studio in Astoria in 2015.</p>")
+    assert SITE.sentences(text) == ["Daria opened her massage studio in Astoria in 2015."]
+    monkeypatch.setattr(llm, "local", no_model)
+    fact = {"fact": "7 years later", "quote": "7 years later, I had to name my company."}
+    op = "I saw that Roundhead Wellness has been running online ads for seven years."
+    assert not A.check(SimpleNamespace(business="Roundhead Wellness", category_label="Spa"), fact, op, op, FOOT,
+                       lambda b: [])["ok"]
+    review = {"fact": "going to Daria for six years", "quote": "I've been going to Daria for six years."}
+    op = "I've been going to Daria for six years and she helps me stay active."
+    assert not A.check(SimpleNamespace(business="Daria Massage", category_label="Spa"), review, op, op, FOOT,
+                       lambda b: [])["ok"]

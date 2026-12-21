@@ -41,7 +41,7 @@ def research(lead) -> dict:
         return out | {"_pages": pages}
     listing = "\n".join(f"{i}. {s}" for i, s in enumerate(numbered, 1))
     system = ("You read a small business's website for a short, friendly sales e-mail. Pick the ONE sentence that "
-              "states the most specific, checkable fact about THIS business that its owner is proud of (how long it "
+              "states the most specific, checkable fact about THIS business, written BY the business about itself (never a customer review), that its owner is proud of (how long it "
               "has been open, who founded or runs it, a speciality, what customers can do there, an award). Ignore "
               "generic slogans, opening hours, addresses and anything about other companies. Then restate that fact in "
               "at most 12 words, using only words that are in the sentence. Answer JSON: "
@@ -93,7 +93,7 @@ def write(lead, fact: dict, today_intro: str) -> dict:
         f'A fact from their own website: "{fact["fact"]}" (their sentence: "{fact["quote"]}").\n'
         f'Today the e-mail opens with: "{today_intro}"\n'
         "Write ONE replacement opening sentence (12 to 28 words) that mentions that fact in plain words, warmly and "
-        "without flattery. Use only what the fact says: no numbers, names or claims that are not in it, no "
+        "without flattery, as the sender (\"I noticed ...\", \"Your website says ...\"), never as a customer. Use only the words and facts of their sentence: no numbers, names or claims that are not in it, no "
         "superlatives, no questions, no exclamation marks, no links, no prices. Do not mention our offer. "
         'Answer JSON: {"opening": "<the sentence>"}')
     note = ""
@@ -128,12 +128,17 @@ def check(lead, fact: dict, opening: str, body: str, footer: str, lint_fn) -> di
         frame = EV.words(lead.business) + EV.words(lead.category_label) + [
             "came", "across", "found", "impressed", "glad", "great", "love", "loved", "nice", "enjoyed", "learn",
             "learned", "know", "knowing", "proud", "pride", "pleasure", "lovely", "really", "how", "clearly", "clear"]
+        frame += ["website", "mention", "mentions", "noticed", "notice", "see", "saw", "read", "say", "says", "list",
+                  "lists", "share", "shares", "describe", "describes", "page", "about", "state", "states", "highlight",
+                  "highlights", "feature", "features", "note", "notes"]
         extra = [w for w in EV.missing(claim, fact["quote"] + " " + fact["fact"], frame) if not w.isalpha() or len(w) > 3]
         nums = [w for w in EV.words(opening) if w.isdigit() and w not in EV.words(fact["quote"])]
         if nums:
             problems.append(f"number not in their sentence: {', '.join(nums)}")
-        if len(extra) > 3:
+        if extra:                       # every content word must come from their own sentence (21 Dec review)
             problems.append(f"words not backed by their sentence: {', '.join(extra[:6])}")
+        if re.match(r"\W*(i've|i’ve|i have been|i'm a|my )", opening, re.I):
+            problems.append("written as a customer, not as us")
     words_main = len(EV.words(body.replace(footer, "")))
     if words_main > 95:
         problems.append(f"e-mail is {words_main} words without the footer")
