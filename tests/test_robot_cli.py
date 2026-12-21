@@ -78,7 +78,7 @@ def test_status_and_report_read_the_memory(tmp_path, monkeypatch, capsys):
     engine(store, clock, [box(1)], {mb.address: mb}, leads=make_leads(30), max_emails=0).run()
     store.close()
     text = cli.status_text(clock.now())
-    assert "LIVE" in text and "sender1@gmail.com (gmail): warm-up day-step 1 of 9, today 6 of 50" in text      # 5 first e-mails + the overview that went back
+    assert "LIVE" in text and "sender1@gmail.com (gmail): warm-up day-step 1 of 3, today 6 of 50" in text      # 5 first e-mails + the overview that went back
     assert "5 businesses written to" in text and "interested 1" in text
     data = cli.report_data(Store(str(tmp_path / "outreach.sqlite")), 14, "America/New_York", clock.now())
     assert data["total"]["first"] == 5 and data["total"]["positive"] == 1 and len(data["replies"]) == 1
@@ -91,7 +91,7 @@ def test_the_shipped_files_are_consistent():
     for sh in sorted((ROOT / "android").glob("*.sh")) + sorted((ROOT / "server").glob("*.sh")) + [ROOT / "scripts" / "run.sh"]:
         assert subprocess.run(["bash", "-n", str(sh)]).returncode == 0, sh
     o = C.load(ROOT / "config" / "outreach.toml")
-    assert o["ramp"]["gmail"][:3] == [50, 100, 200] and o["ramp"]["gmail"][-1] == 500 and o["mode"] == "dry-run"
+    assert o["ramp"]["gmail"] == [30, 40, 50] and o["mode"] == "dry-run"
     example = S.read_file(ROOT / "settings-example.txt")
     assert example["LIVE"] == "no" and example["MARKETS"] == "us,gb,ie,ca" and "MAILBOX_1_PASSWORD" not in example
     assert S.mailboxes(example) == []                 # slots left empty are simply not there

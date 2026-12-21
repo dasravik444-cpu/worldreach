@@ -618,7 +618,7 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     attached = first_attachment(o)
     ctx["ads"] = render(pick(t["ads"], seed + "|a"), ctx)
     ctx["cta"] = render(pick(t["cta_attached" if attached else "cta"], seed + "|c"), ctx)
-    ctx["cta2"] = render(pick(t["cta2_attached" if attached else "cta2"], seed + "|c2"), ctx)
+    ctx["cta2"] = render(pick(t["cta2_attached" if attached or follow_up_attachment(o) else "cta2"], seed + "|c2"), ctx)
     rules = pack.rules
     source = t["source_line"] if rules.privacy_notice else (t["offer_line"] if rules.postal_address_required else "")
     ctx["source_line"] = (render(source, ctx) + " ") if source else ""
@@ -629,6 +629,12 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
 def first_attachment(o: dict) -> bool:
     """Does the first e-mail carry the 3-page overview ([email] attachment in config/outreach.toml)?"""
     return bool(str((o.get("email") or {}).get("attachment") or "").strip())
+
+
+def follow_up_attachment(o: dict) -> bool:
+    """Do the follow-ups carry the 3-page overview ([email] attach_follow_ups)? The owner (21 Dec 2026): yes, also
+    when the first e-mail had none."""
+    return bool((o.get("email") or {}).get("attach_follow_ups"))
 
 
 def subject_for(lead, o: dict) -> str:
@@ -647,7 +653,7 @@ def follow_up(lead, o: dict, n: int, *, mailbox_name: str = "") -> str:
     """The n-th follow-up (1 = the first one)."""
     ctx = context(lead, o, mailbox_name=mailbox_name)
     t = texts(o, PACKS.get(lead.country or "US", PACKS["US"]).language)
-    options = t["follow_ups_attached" if first_attachment(o) and not (o.get("texts") or {}).get("follow_ups")
+    options = t["follow_ups_attached" if (first_attachment(o) or follow_up_attachment(o)) and not (o.get("texts") or {}).get("follow_ups")
                 else "follow_ups"]
     return render(options[min(n - 1, len(options) - 1)], ctx)
 

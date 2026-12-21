@@ -401,11 +401,78 @@ def test_every_outreach_email_carries_the_brochure_follow_ups_too(tmp_path, monk
         assert "attached" in text or "the offer stands" in text, text
 
 
-def test_the_robots_own_settings_put_the_brochure_on_every_email():
+def test_the_robots_own_settings_put_the_brochure_on_the_follow_ups_only_and_cap_gmail_at_50():
+    """The owner (21 Dec 2026): no PDF on the first e-mail, the v5 brochure on the follow-ups; Gmail 30 to 50 a day."""
     from worldreach.outreach import config as C
 
-    e = C.load()["email"]
-    assert e["attachment"] == "brochure" and e["attach_follow_ups"] is True
+    o = C.load()
+    assert o["email"]["attachment"] == "" and o["email"]["attach_follow_ups"] is True
+    assert o["ramp"]["gmail"][0] == 30 and max(o["ramp"]["gmail"]) == 50 and o["ramp"]["max_24h"]["gmail"] == 50
+    assert 3 <= o["email"]["follow_up_days"][0] <= 5
+
+
+def test_no_pdf_on_the_first_email_the_brochure_on_the_follow_up_and_it_says_so(tmp_path, monkeypatch):
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "brochure.pdf").write_bytes(b"%PDF-1.4 v5")
+    o = outreach_config(email={"attachment": "", "attach_follow_ups": True, "follow_up_days": [1, 2]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(3)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-01", leads=leads, o=o)
+    first = [m for _, m in mb.sent if str(m["To"]) != "owner@example.org"]
+    assert len(first) == 3
+    for m in first:
+        assert not list(m.iter_attachments())
+        assert "attached" not in body_text(m) and "Shall I send the 3-page overview?" in body_text(m)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-12-02", leads=leads, o=o)
+    follow = [m for _, m in mb.sent if str(m["To"]) != "owner@example.org"][3:]
+    assert len(follow) == 3
+    for m in follow:
+        assert [(p.get_filename(), p.get_content()) for p in m.iter_attachments()] == [("Aurenflow-brochure.pdf",
+                                                                                        b"%PDF-1.4 v5")]
+        assert "attached" in body_text(m) and "Shall I send" not in body_text(m)
+
+
+def test_follow_ups_owed_come_before_new_first_emails(tmp_path, monkeypatch):
+    """Owner, 21 Dec 2026: every business gets its follow-up; a mailbox at its daily limit starts no new businesses
+    while follow-ups are owed, and the first follow-ups inside their window go first."""
+    from worldreach.outreach import engine as E
+
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    o = outreach_config(email={"attachment": "", "attach_follow_ups": False, "follow_up_days": [1, 2]},
+                        ramp={"gmail": [3], "max_24h": {"gmail": 3}})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(20)
+    for day in ("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"):
+        run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
+    threads = store.q("SELECT step, first_sent, last_sent FROM threads")
+    per_day = store.q("SELECT day, COUNT(*) AS n FROM sends WHERE status='sent' GROUP BY day")
+    assert per_day and all(r["n"] <= 3 for r in per_day)                     # the daily limit holds
+    # every business that got a first e-mail before the last day got its first follow-up
+    assert threads and all(t["step"] >= 2 for t in threads if t["first_sent"] < clock.now() - 1.5 * 86400)
+    # many follow-ups owed in the next days: a full mailbox starts no new business today
+    store2 = Store(str(tmp_path / "o2.sqlite"))
+    clock.set("2026-12-07 07:00", "America/Chicago")
+    for i in range(30):
+        store2.conn.execute("INSERT INTO threads(email, lead_key, mailbox, stage, step, first_sent, last_sent, "
+                            "next_due, updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                            (f"owed{i}@ex{i}.com", f"k{i}", "sender1@gmail.com", "active", 1, clock.now() - 3 * 86400,
+                             clock.now() - 3 * 86400, clock.now() + 86400 * (1 + i % 3), clock.now()))
+    store2.conn.commit()
+    o3 = outreach_config(email={"attachment": "", "attach_follow_ups": False, "follow_up_days": [4, 9]},
+                         ramp={"gmail": [3], "max_24h": {"gmail": 3}})
+    mb2 = FakeMailbox("sender1@gmail.com", clock=clock)
+    run_day(store2, clock, [box(1)], {mb2.address: mb2}, "2026-12-07", leads=make_leads(5), o=o3)
+    assert [m for _, m in mb2.sent if str(m["To"]) != "owner@example.org"] == []
+    now = 1000.0 * 86400
+    late = {"step": 1, "first_sent": now - 9 * 86400, "next_due": now - 5 * 86400}
+    fresh = {"step": 1, "first_sent": now - 4 * 86400, "next_due": now - 1}
+    second = {"step": 2, "first_sent": now - 9 * 86400, "next_due": now - 6 * 86400}
+    assert sorted([second, late, fresh], key=lambda t: E._follow_up_rank(t, now)) == [fresh, late, second]
 
 def test_three_emails_first_then_the_next_day_and_the_day_after(tmp_path):
     o = outreach_config(email={"follow_up_days": [1, 2]})

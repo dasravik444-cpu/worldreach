@@ -54,3 +54,10 @@ commands to type, one per line, and say what each does. They want straight answe
   Aurenflow-Business-Ads-v5.pdf (INT-2026-12e) on every first e-mail and follow-up ([email] attachment = "brochure",
   attach_follow_ups = true) and the yes reply, on wr/wr2/wr3 and AR alike; first e-mail wording unchanged except that it
   says the overview is attached. Volume unchanged. docs/ROBOTS-NOW.md lists the four robots.
+- Volume, PDF and follow-ups (owner, 21 Dec 2026, replacing "volume on hold" and the 20 Dec "PDF on every e-mail"):
+  every Gmail mailbox sends at most 30 to 50 cold e-mails a day, follow-ups included ([ramp] gmail = [30, 40, 50],
+  max_24h 50); no own domain or Google Workspace for now; NO PDF on the first e-mail (it asks "Shall I send the 3-page
+  overview?"), the approved v5 brochure on the follow-ups instead, which say it is attached; every business gets its
+  first follow-up 3 to 5 days later: due follow-ups go first (the 5-day window closing soonest first), and a mailbox
+  starts only as many new businesses as leave room for the follow-ups owed in the next days (engine._room_for_new).
+  The same on AR. Plant Parlour: only its daily limit (50).

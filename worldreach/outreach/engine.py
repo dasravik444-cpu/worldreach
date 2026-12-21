@@ -55,6 +55,7 @@ NEXT_STEP = {"positive": "Answer today: offer a 5-minute call on your number or 
              "other": "Read the reply and answer it yourself"}
 NO_REPLY_AFTER_DAYS = 5
 AUTO_REPLY_SECONDS = 120    # a "reply" this soon after our e-mail was written by a machine (relaunch, 11 Dec 2026)
+FOLLOW_UP_WINDOW_DAYS = 5.5  # owner, 21 Dec 2026: the follow-up 3 to 5 days after the first e-mail
 MIN_FOLLOW_UP_GAP_H = 20     # never two e-mails to the same business within this many hours (also after a weekend)
 WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
@@ -643,8 +644,12 @@ class Engine:
         blocked = lambda *vals: any(v and v.lower() in sup for v in vals)  # noqa: E731
         self._align_follow_ups(now)
         # 1. follow-ups that are due, from the mailbox that wrote the first e-mail
-        for t in ([] if new_only else self.store.q("SELECT * FROM threads WHERE stage='active' AND next_due IS NOT NULL AND next_due<=? "
-                              "ORDER BY next_due", (now,))):
+        # (owner, 21 Dec 2026: every business gets a follow-up 3 to 5 days after the first e-mail) the first follow-up
+        # whose 5-day window is still open goes first, the window closing soonest first; then late ones; then the rest
+        due = [] if new_only else self.store.q("SELECT * FROM threads WHERE stage='active' AND next_due IS NOT NULL "
+                                               "AND next_due<=? ORDER BY next_due", (now,))
+        due = sorted(due, key=lambda t: _follow_up_rank(t, now))
+        for t in due:
             lead = self.by_key.get(t["lead_key"])
             if (self.use_sheet and lead is None) or (lead and not lead.system_managed) or \
                     blocked(t["email"], "@" + email_domain(t["email"])):
@@ -660,6 +665,9 @@ class Engine:
                 continue                # stays due: its mailbox is full or paused, or their office is closed
             out.append(Item("followup", t["step"] + 1, t["email"], lead, t, t["mailbox"]))
             left[t["mailbox"]] -= 1
+        if not manual:
+            for b in left:
+                left[b] = min(left[b], self._room_for_new(b, now))
         if not any(v > 0 for v in left.values()):
             return out
         # 2. first e-mails, best leads first
@@ -745,6 +753,36 @@ class Engine:
                     self._set_status(lead, STATUS_SKIPPED)     # every address it has was refused by the checker
         return out
 
+    def _working_days(self, start: float, days: int) -> int:
+        """Sending days (the [email] days, without skip_dates) among `days` calendar days from `start`."""
+        e = self.o["email"]
+        tz = get_tz(e["day_tz"])
+        skip = {str(d) for d in e["skip_dates"]}
+        n = 0
+        for i in range(days):
+            d = datetime.fromtimestamp(start + i * 86400, tz)
+            n += DAY_NAMES[d.weekday()] in e["days"] and d.date().isoformat() not in skip
+        return n
+
+    def _room_for_new(self, box_key: str, now: float) -> int:
+        """How many first e-mails this mailbox may start today so that every follow-up stays inside its daily limit
+        (owner, 21 Dec 2026: a follow-up 3 to 5 days later for every business). Over the next first-follow-up days
+        plus one, the mailbox has (its daily limit x sending days); the follow-ups already owed in that time come
+        first, and each new first e-mail needs two places: itself and its own follow-up."""
+        fu = self.o["email"]["follow_up_days"]
+        cap = int(self.caps.get(box_key) or 0)
+        if not fu or not cap:
+            return 10**6 if not fu else 0
+        horizon = int(fu[0]) + 1
+        owed = self.store.scalar("SELECT COUNT(*) FROM threads WHERE stage='active' AND mailbox=? AND next_due IS NOT "
+                                 "NULL AND next_due<=?", (box_key, now + horizon * 86400), 0)
+        budget = cap * max(1, self._working_days(now, horizon)) - self.store.sent_on(box_key, self._day()) - owed
+        room = max(0, budget // 2)
+        if room == 0 and owed:
+            self.notes.append(f"{box_key}: no new first e-mails for now - {owed} follow-up(s) owed in the next "
+                              f"{horizon} days take this mailbox's daily limit first")
+        return room
+
     def _mine(self, lead: Lead) -> bool:
         """Is the business in this robot's territory? (Only first e-mails ask; follow-ups stay with the writer.)"""
         if self.territory is None:
@@ -794,7 +832,8 @@ class Engine:
         t = item.thread
         ids = self.store.msgids(t)
         subject = t["subject"] if (t["subject"] or "").lower().startswith("re:") else f"Re: {t['subject']}"
-        path = first_pdf(self.o) if self.o["email"].get("attach_follow_ups") else None
+        # the follow-ups carry the brochure even when the first e-mail had none (owner, 21 Dec 2026)
+        path = (first_pdf(self.o) or overview_pdf(self.o)) if self.o["email"].get("attach_follow_ups") else None
         return build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject,
                              body=T.follow_up(item.lead, self.o, item.step - 1, mailbox_name=name),
                              in_reply_to=ids[-1] if ids else "", references=ids,
@@ -1223,6 +1262,15 @@ class Engine:
                 self.notes.append(note)
         return {"status": status, "mode": "live" if self.live else "dry-run", **self.stats,
                 "limits_today": dict(self.caps), "notes": self.notes}
+
+
+def _follow_up_rank(t, now: float) -> tuple:
+    """Order of the due follow-ups: first follow-ups still inside the 5-day window (closing soonest first), then
+    first follow-ups that are late, then the later follow-ups."""
+    first = int(t["step"] or 1) == 1
+    age = now - float(t["first_sent"] or now)
+    in_window = first and age <= FOLLOW_UP_WINDOW_DAYS * 86400
+    return (0 if in_window else 1 if first else 2, -age if in_window else float(t["next_due"] or 0))
 
 
 def overview_pdf(o: dict) -> Path | None:
