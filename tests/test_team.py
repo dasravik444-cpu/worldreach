@@ -1,0 +1,59 @@
+"""The agent team (shadow, preview only): its rules hold without any model."""
+from types import SimpleNamespace
+
+from worldreach.team import agents as A
+from worldreach.team import evidence as EV
+from worldreach.team import llm
+from worldreach.team import site as SITE
+
+LEAD = SimpleNamespace(business="Iron Temple Gym", category_label="Gym", website="")
+FACT = {"fact": "family-run since 1987 in Brooklyn", "quote": "We have been a family-run gym in Brooklyn since 1987."}
+FOOT = "Aurenflow\nNot interested? Reply \"no\"."
+
+
+def no_model(*a, **k):
+    return {"unsupported_claim": False}
+
+
+def test_a_supported_opening_passes(monkeypatch):
+    monkeypatch.setattr(llm, "local", no_model)
+    op = "I came across Iron Temple Gym and saw it has been a family-run gym in Brooklyn since 1987."
+    r = A.check(LEAD, FACT, op, op + "\n\n" + FOOT, FOOT, lambda b: [])
+    assert r["ok"], r
+
+
+def test_a_made_up_number_or_promise_fails(monkeypatch):
+    monkeypatch.setattr(llm, "local", no_model)
+    for op in ("I saw Iron Temple Gym has served Brooklyn families for 40 years since 1987.",
+               "Iron Temple Gym is the best in Brooklyn, and we guarantee to double your members.",
+               "Have you thought about how Iron Temple Gym could grow? Visit www.example.com today."):
+        r = A.check(LEAD, FACT, op, op, FOOT, lambda b: [])
+        assert not r["ok"], op
+
+
+def test_the_second_reader_can_block(monkeypatch):
+    monkeypatch.setattr(llm, "local", lambda *a, **k: {"unsupported_claim": True, "what": "invented award"})
+    op = "I came across Iron Temple Gym, a family-run gym in Brooklyn since 1987."
+    assert not A.check(LEAD, FACT, op, op, FOOT, lambda b: [])["ok"]
+
+
+def test_evidence_and_sentences():
+    assert EV.supported("family-run since 1987", FACT["quote"])
+    assert not EV.supported("family-run for 40 years", FACT["quote"])
+    text = SITE.text_of("<html><script>x()</script><p>We have been a family-run gym in Brooklyn since 1987.</p>"
+                        "<p>Home</p><footer>© 2026 All rights reserved by the gym team here</footer></html>")
+    assert SITE.sentences(text) == [FACT["quote"]]
+
+
+def test_the_writer_falls_back_to_the_laptop_model(monkeypatch):
+    def refuse(*a, **k):
+        raise llm.ModelError("Gemini: HTTP 403 free tier is not available")
+    monkeypatch.setattr(llm, "gemini", refuse)
+    monkeypatch.setattr(llm, "local", lambda *a, **k: {"opening": "A family-run gym in Brooklyn since 1987."})
+    w = A.write(LEAD, FACT, "I came across Iron Temple Gym.")
+    assert w["opening"] and w["by"] == llm.local_model() and "stood in" in w["why"]
+
+
+def test_a_chain_is_dropped_by_the_rules():
+    q = A.qualify(LEAD, [("https://x", "Find a location near you. Over 300 locations nationwide.")])
+    assert q["keep"] is False
