@@ -133,7 +133,7 @@ def _join(rec: dict, intro: str) -> str:
 
 
 # ---------------------------------------------------------------------- the Sheet's "Agent Team" tab
-def sheet_rows(store, tz: str, fmt_local, limit: int = 3000) -> list[list]:
+def sheet_rows(store, tz: str, fmt_local, limit: int = 3000, leads: dict | None = None) -> list[list]:
     """One row per business the team looked at: e-mailed ones (team_log) and the ones the qualifier skipped, newest
     first, with what happened after: sent, bounced, replied."""
     conn = store.conn
@@ -150,7 +150,10 @@ def sheet_rows(store, tz: str, fmt_local, limit: int = 3000) -> list[list]:
                                    _status(conn, r["lead_key"], r["email"]), r["mailbox"] or "", r["lead_key"]]))
     if has("qualified"):
         for r in conn.execute("SELECT * FROM qualified WHERE keep=0 ORDER BY at DESC LIMIT ?", (limit,)).fetchall():
-            rows.append((r["at"], [fmt_local(tz, r["at"]), "", "", "", "skip", r["why"] or "", "", "", "", "",
+            ld = (leads or {}).get(r["lead_key"])
+            rows.append((r["at"], [fmt_local(tz, r["at"]), getattr(ld, "lead_id", "") or "",
+                                   getattr(ld, "business", "") or "", getattr(ld, "website", "") or "", "skip",
+                                   r["why"] or "", "", "", "", "",
                                    "no e-mail", "the qualifier skipped it (chain, franchise or larger firm)", "",
                                    "", r["lead_key"]]))
     rows.sort(key=lambda x: -(x[0] or 0))
