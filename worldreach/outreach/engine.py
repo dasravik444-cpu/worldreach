@@ -15,7 +15,7 @@ import random
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from leadgen.country import PACKS
@@ -795,8 +795,20 @@ class Engine:
         horizon = int(fu[0]) + 1
         owed = self.store.scalar("SELECT COUNT(*) FROM threads WHERE stage='active' AND mailbox=? AND next_due IS NOT "
                                  "NULL AND next_due<=?", (box_key, now + horizon * 86400), 0)
-        budget = cap * max(1, self._working_days(now, horizon)) - self.store.sent_on(box_key, self._day()) - owed
+        sent_today = self.store.sent_on(box_key, self._day())
+        budget = cap * max(1, self._working_days(now, horizon)) - sent_today - owed
         room = max(0, budget // 2)
+        # Today's places no follow-up can use are not left empty (owner, 23 Dec 2026: "minimum 100 per day"; yes to
+        # "once today's due follow-ups are out, each mailbox fills its spare places with new businesses"): the
+        # follow-ups due by the end of today keep theirs; later ones may go a day or two after their window.
+        tz = get_tz(self.o["email"]["day_tz"])
+        local = datetime.fromtimestamp(now, tz)
+        day_end = (local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()
+        due_today = self.store.scalar("SELECT COUNT(*) FROM threads WHERE stage='active' AND mailbox=? AND next_due "
+                                      "IS NOT NULL AND next_due<?", (box_key, day_end), 0)
+        spare = max(0, cap - sent_today - due_today)
+        if spare > room:
+            return spare
         if room == 0 and owed:
             self.notes.append(f"{box_key}: no new first e-mails for now - {owed} follow-up(s) owed in the next "
                               f"{horizon} days take this mailbox's daily limit first")

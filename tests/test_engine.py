@@ -456,7 +456,7 @@ def test_follow_ups_owed_come_before_new_first_emails(tmp_path, monkeypatch):
     assert per_day and all(r["n"] <= 3 for r in per_day)                     # the daily limit holds
     # every business that got a first e-mail before the last day got its first follow-up
     assert threads and all(t["step"] >= 2 for t in threads if t["first_sent"] < clock.now() - 1.5 * 86400)
-    # many follow-ups owed in the next days: a full mailbox starts no new business today
+    # many follow-ups owed in the next days but none today: today's places go to new businesses (owner, 23 Dec 2026)
     store2 = Store(str(tmp_path / "o2.sqlite"))
     clock.set("2026-12-07 07:00", "America/Chicago")
     for i in range(30):
@@ -469,7 +469,21 @@ def test_follow_ups_owed_come_before_new_first_emails(tmp_path, monkeypatch):
                          ramp={"gmail": [3], "max_24h": {"gmail": 3}})
     mb2 = FakeMailbox("sender1@gmail.com", clock=clock)
     run_day(store2, clock, [box(1)], {mb2.address: mb2}, "2026-12-07", leads=make_leads(5), o=o3)
-    assert [m for _, m in mb2.sent if str(m["To"]) != "owner@example.org"] == []
+    firsts = [m for _, m in mb2.sent if str(m["To"]) != "owner@example.org"]
+    assert len(firsts) == 3 and all(not str(m["Subject"]).startswith("Re:") for m in firsts)
+    # follow-ups due by the end of today keep their places: no new business takes them
+    store3 = Store(str(tmp_path / "o3.sqlite"))
+    clock.set("2026-12-08 07:00", "America/Chicago")
+    for i in range(3):
+        store3.conn.execute("INSERT INTO threads(email, lead_key, mailbox, stage, step, first_sent, last_sent, "
+                            "next_due, updated_at, subject) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                            (f"today{i}@ex{i}.com", f"t{i}", "sender1@gmail.com", "active", 1, clock.now() - 4 * 86400,
+                             clock.now() - 4 * 86400, clock.now() + 3600 * (2 + i), clock.now(), "hello"))
+    store3.conn.commit()
+    mb3 = FakeMailbox("sender1@gmail.com", clock=clock)
+    run_day(store3, clock, [box(1)], {mb3.address: mb3}, "2026-12-08", leads=make_leads(5, start=50), o=o3)
+    sent3 = [str(m["To"]) for _, m in mb3.sent if str(m["To"]) != "owner@example.org"]
+    assert sorted(sent3) == [f"today{i}@ex{i}.com" for i in range(3)]
     now = 1000.0 * 86400
     late = {"step": 1, "first_sent": now - 9 * 86400, "next_due": now - 5 * 86400}
     fresh = {"step": 1, "first_sent": now - 4 * 86400, "next_due": now - 1}
