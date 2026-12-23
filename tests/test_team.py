@@ -73,3 +73,21 @@ def test_reviews_fragments_and_invented_words_never_pass(monkeypatch):
     op = "I've been going to Daria for six years and she helps me stay active."
     assert not A.check(SimpleNamespace(business="Daria Massage", category_label="Spa"), review, op, op, FOOT,
                        lambda b: [])["ok"]
+
+
+def test_their_we_or_a_street_address_in_the_opening_fails(monkeypatch):
+    """Seen live on 23 Dec 2026: both passed the checker before."""
+    monkeypatch.setattr(llm, "local", no_model)
+    lead = SimpleNamespace(business="Family Wireless", category_label="Phone repair", website="")
+    for op, quote in (
+            ("Your website says we understand insurance agencies because that’s how we started.",
+             "We understand insurance agencies because that’s how we started."),
+            ("I noticed your website mentions Family Wireless has repaired phones at 6102 Samuell Blvd #104, Dallas, "
+             "TX 75228 since 2015.", "Family Wireless has repaired phones at 6102 Samuell Blvd #104, Dallas, TX 75228 "
+             "since 2015.")):
+        fact = {"fact": quote, "quote": quote}
+        r = A.check(lead, fact, op, op, FOOT, lambda b: [])
+        assert not r["ok"], op
+    ok = "I noticed your website says Family Wireless has repaired phones in Dallas since 2015."
+    fact = {"fact": "repaired phones in Dallas since 2015", "quote": "Family Wireless has repaired phones in Dallas since 2015."}
+    assert A.check(lead, fact, ok, ok, FOOT, lambda b: [])["ok"]

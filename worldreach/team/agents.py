@@ -20,6 +20,9 @@ from . import site as SITE
 CHAIN_WORDS = re.compile(r"\b(franchise|franchising|locations nationwide|\d{2,} locations|our locations|"
                          r"find a location|nationwide|corporate office|headquarters|inc\. 500|publicly traded)\b", re.I)
 MONEY = re.compile(r"(\$|£|€|\bfree\b|\bguarantee|\bdiscount|\b\d+% off)", re.I)
+ADDRESS_LIKE = re.compile(r"(#\s?\d+|\b\d{5}(-\d{4})?\b|\b[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}\b|"
+                          r"\b\d{3}\s?\d{3}\b|\b\d+\s+\w+\s+(st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|"
+                          r"ln|lane|way|suite|ste)\b)", re.I)
 PROMISE = re.compile(r"\b(guarantee[sd]?|double|triple|10x|skyrocket|boost your|best in)\b", re.I)
 
 
@@ -139,6 +142,12 @@ def check(lead, fact: dict, opening: str, body: str, footer: str, lint_fn) -> di
             problems.append(f"words not backed by their sentence: {', '.join(extra[:6])}")
         if re.match(r"\W*(i've|i’ve|i have been|i'm a|my )", opening, re.I):
             problems.append("written as a customer, not as us")
+        # their own "we" copied into our sentence reads as if we said it (23 Dec live: "Your website says we understand
+        # insurance agencies ..."); and a street address or postcode is no fact to open with ("6102 Samuell Blvd #104")
+        if re.search(r"\b(we|we're|we’re|we've|we’ve|our|ours|us)\b", opening, re.I):
+            problems.append("their 'we' or 'our' copied into our sentence")
+        if ADDRESS_LIKE.search(opening) or any(not 1800 <= int(n) <= 2099 for n in re.findall(r"\b\d{4,}\b", opening)):
+            problems.append("a street address, postcode or long number in the opening")
     words_main = len(EV.words(body.replace(footer, "")))
     if words_main > 95:
         problems.append(f"e-mail is {words_main} words without the footer")
