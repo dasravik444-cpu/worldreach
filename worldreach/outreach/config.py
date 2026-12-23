@@ -27,6 +27,7 @@ DEFAULTS: dict = {
                "notify_email": "", "booking_link": ""},
     "email": {
         "enabled": True,
+        "qualifier": False,         # settings.txt QUALIFIER=yes: outreach/qualify.py before first e-mails
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
         "follow_up_days": [4, 9],
         # The business's own office hours, in its own time zone (owner, 18 Dec 2026: 9 AM to 5 PM where the business is).
@@ -182,6 +183,9 @@ def load(path: str | Path | None = None, settings: dict | None = None) -> dict:
         if settings.get("LIVE"):
             o["mode"] = "live" if S.flag(settings, "LIVE", False) else "dry-run"
         apply_plan(o, str(settings.get("SENDING_PLAN") or ""))
+        # QUALIFIER=yes (owner, 22 Dec 2026, WorldReach only): skip chains, franchises and larger firms by their
+        # website before a first e-mail (outreach/qualify.py)
+        o["email"]["qualifier"] = S.flag(settings, "QUALIFIER", False)
     from .. import instance as I
 
     s = settings or {}

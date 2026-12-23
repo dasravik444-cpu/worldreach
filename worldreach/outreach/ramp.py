@@ -1,7 +1,7 @@
 """The warm-up of each mailbox and its brakes.
 
 The plan ([ramp] in config/outreach.toml) is the most e-mails a mailbox may send on its 1st, 2nd, 3rd ... sending
-day: for a Gmail account 50, 100, 200, then 250 ... 500. A mailbox moves up one step after a day that went well:
+day: for a Gmail account (owner, 22-23 Dec 2026) 6, 8, 10, 15, 20, 30, 40, 50, then 10 more a step up to 100. A mailbox moves up one step after a day that went well:
 
   - at least half of that day's limit really went out (a day the robot was off is not a day of warm-up);
   - no brake stopped it that day;
@@ -46,6 +46,14 @@ def today_cap(store: Store, o: dict, box, day: str, now: float) -> int:
         return int(st["cap"])
     steps = steps_for(o, box)
     step = int(st.get("step") or 0)
+    plan = ",".join(map(str, steps))
+    if st.get("plan") != plan and (st.get("cap") or step):
+        # the plan changed (owner, 22-23 Dec 2026: 6, 8, 10 ... 100): the mailbox keeps the level it had really
+        # reached, on the new plan's step under it, and goes on from there (never back to the first step, never a jump)
+        best_day = store.scalar("SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM sends WHERE mailbox=? AND sent_at>=? "
+                                "AND status IN ('sent','invalid') GROUP BY day)", (box.key, now - WEEK), 0)
+        level = min(int(st.get("cap") or steps[0]), max(int(best_day or 0), steps[0]))
+        step = _step_under(steps, level)
     last = st.get("cap_day")
     if last and last < day:
         sent = store.sent_on(box.key, last)
@@ -61,7 +69,7 @@ def today_cap(store: Store, o: dict, box, day: str, now: float) -> int:
     cap = min(cap, max(steps[0], int(best * float(o["ramp"]["max_growth"]))))
     if st.get("ceiling") and now < float(st.get("ceiling_until") or 0):
         cap = min(cap, max(1, int(st["ceiling"])))
-    store.set_box(box.key, step=step, cap_day=day, cap=cap)
+    store.set_box(box.key, step=step, cap_day=day, cap=cap, plan=plan)
     return cap
 
 

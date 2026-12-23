@@ -35,6 +35,7 @@ from . import ramp
 from . import templates as T
 from .classify import snippet, wants_overview
 from . import localai
+from . import qualify as Q
 from .config import DAY_NAMES, minutes
 from .leads import (FREE_MAIL, STATUS_BOUNCED, STATUS_DONE, STATUS_EMAILED, STATUS_FOLLOWUP, STATUS_INTERESTED,
                     STATUS_OPTED_OUT, STATUS_REPLIED, STATUS_SKIPPED, STATUS_WHATSAPP, Lead, email_domain, read_leads)
@@ -139,6 +140,9 @@ class Engine:
                       "skipped": 0, "wa_queued": 0, "wa_done": 0, "planned": 0, "not_emailed_by_rule": 0,
                       "not_a_fit": 0, "other_robot": 0, "not_my_city": 0}
         self.misfits: dict[str, int] = {}          # why businesses were left out as a poor fit (this run)
+        # chains, franchises and larger firms, by their website (settings QUALIFIER=yes; WorldReach only, 22 Dec 2026)
+        self.qualifier = Q.Qualifier(store) if o["email"].get("qualifier") else None
+        self.qualify_new = self.live               # judge new businesses only on a live run (dry runs use memory)
         self.status_updates: dict[str, dict[str, str]] = {}     # market -> lead key -> Status
         self.new_replies: list[dict] = []
         self.preview: list[list] = []
@@ -716,6 +720,18 @@ class Engine:
                     kind = why.split(" (")[0].split(",")[0]
                     self.misfits[kind] = self.misfits.get(kind, 0) + 1
                     continue
+                if self.qualifier is not None and lead.website:
+                    if self.qualify_new:
+                        verdict = self.qualifier.judge(lead)
+                        if verdict is None:
+                            continue    # this run's reading time is spent: judged on the next run, not sent unjudged
+                    else:
+                        verdict = self.qualifier.cached(lead)
+                    if verdict is not None and not verdict[0]:
+                        self.stats["not_a_fit"] += 1
+                        self.misfits["chain or larger firm (website)"] = \
+                            self.misfits.get("chain or larger firm (website)", 0) + 1
+                        continue
             keys = business_keys(lead)
             if keys & used_business or blocked(*[p for p, _ in lead.phones], *lead.whatsapp):
                 continue

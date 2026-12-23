@@ -43,15 +43,17 @@ max_gap_seconds = 240
 # Your plan: 50, 100, 200, then up to 500. A mailbox only moves up after a day that went well (see
 # docs/DELIVERABILITY.md), and a brake holds or lowers it by itself.
 [ramp]
-# The owner (21 Dec 2026): every Gmail mailbox at most 30 to 50 cold e-mails a day, follow-ups included
-# (was 50 ... 500). A mailbox starts at 30 and moves up to 50 after good days; the brakes still hold it lower.
-gmail = [30, 40, 50]
+# The owner (22-23 Dec 2026, replacing 30 to 50): at least 100 a day per Gmail mailbox, reached slowly without bans.
+# A new mailbox starts at 6, then 8, 10, 15, 20, 30 ...; a mailbox moves up ONE step only after a clean day (at least
+# half its limit sent, no brake, bounces under 3%); the brakes pause it and step it down (worldreach/outreach/ramp.py).
+# Mailboxes already sending keep the level they reached (about 50) and go on 60, 70 ... 100.
+gmail = [6, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 # A new Outlook.com account may send far less (Microsoft gives no figure; about 300 a day once it is trusted).
 outlook = [20, 40, 60, 90, 120, 160, 200, 250, 300]
 smtp = [30, 60, 100, 150, 200, 250, 300, 400, 500]
 
 [ramp.max_24h]
-gmail = 50                # owner, 21 Dec 2026 (was 480). Gmail stops a free account for a day at 500 in ANY 24 hours; 20 are kept for your own replies
+gmail = 100               # owner, 22-23 Dec 2026 (21 Dec: 50; before: 480). Gmail stops a free account for a day at 500 in ANY 24 hours; 20 are kept for your own replies
 outlook = 280
 smtp = 480
 

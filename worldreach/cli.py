@@ -852,7 +852,7 @@ def print_client_report(r: dict) -> None:
 
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
             "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "HEARTBEAT_URL", "SENDING_PLAN", "OUTLOOK_CLIENT_ID",
-            "ROBOT_LEAD_MINUTES")
+            "ROBOT_LEAD_MINUTES", "QUALIFIER")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:

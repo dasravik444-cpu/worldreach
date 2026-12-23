@@ -120,7 +120,7 @@ def test_every_new_email_passes_the_text_check(country, kind, signals, website, 
 def test_safe_plan_is_a_setting_and_off_by_default(tmp_path):
     path = ROOT / "config" / "outreach.toml"
     normal = C.load(path, settings={"SENDER_NAME": "Ravik"})
-    assert normal["plan"] == "normal" and normal["ramp"]["gmail"][-1] == 50
+    assert normal["plan"] == "normal" and normal["ramp"]["gmail"][-1] == 100
     safe = C.load(path, settings={"SENDER_NAME": "Ravik", "SENDING_PLAN": "safe"})
     assert safe["plan"] == "safe"
     assert safe["ramp"]["gmail"] == [10, 15, 20, 25, 30, 35] and safe["ramp"]["max_24h"]["gmail"] == 40

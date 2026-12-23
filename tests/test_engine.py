@@ -401,13 +401,15 @@ def test_every_outreach_email_carries_the_brochure_follow_ups_too(tmp_path, monk
         assert "attached" in text or "the offer stands" in text, text
 
 
-def test_the_robots_own_settings_put_the_brochure_on_the_follow_ups_only_and_cap_gmail_at_50():
-    """The owner (21 Dec 2026): no PDF on the first e-mail, the v5 brochure on the follow-ups; Gmail 30 to 50 a day."""
+def test_the_robots_own_settings_put_the_brochure_on_the_follow_ups_only_and_cap_gmail_at_100():
+    """The owner: no PDF on the first e-mail, the v5 brochure on the follow-ups (21 Dec 2026); Gmail slowly up to 100
+    a day, a new mailbox starting at 6 (22-23 Dec 2026)."""
     from worldreach.outreach import config as C
 
     o = C.load()
     assert o["email"]["attachment"] == "" and o["email"]["attach_follow_ups"] is True
-    assert o["ramp"]["gmail"][0] == 30 and max(o["ramp"]["gmail"]) == 50 and o["ramp"]["max_24h"]["gmail"] == 50
+    assert o["ramp"]["gmail"][:6] == [6, 8, 10, 15, 20, 30] and max(o["ramp"]["gmail"]) == 100
+    assert o["ramp"]["max_24h"]["gmail"] == 100
     assert 3 <= o["email"]["follow_up_days"][0] <= 5
 
 
@@ -822,3 +824,21 @@ def test_without_the_laptops_ai_the_alert_is_as_before(tmp_path, monkeypatch):
     engine(store, clock, [box(1)], {mb.address: mb}, client=client, max_emails=0).run()
     alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
     assert "laptop" not in body_text(alert[0])
+
+
+def test_a_new_plan_keeps_each_mailbox_at_the_level_it_reached_and_it_climbs_one_step_a_clean_day(tmp_path):
+    """Owner, 22-23 Dec 2026: older mailboxes go from about 50 toward 100 in small daily steps, never back to 6."""
+    o = outreach_config(ramp={"gmail": [6, 8, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100], "max_24h": {"gmail": 100}})
+    clock = Clock()
+    store = Store(str(tmp_path / "o.sqlite"))
+    b = box(1)
+    clock.set("2026-12-22 12:00", "America/Chicago")
+    for i in range(50):              # yesterday, on the old plan (30, 40, 50: step 2), it sent its 50
+        store.conn.execute("INSERT INTO sends(email, lead_key, mailbox, step, day, sent_at, status) "
+                           "VALUES(?,?,?,?,?,?,?)", (f"a{i}@ex.com", f"k{i}", b.key, 1, "2026-12-22", clock.now() - i,
+                                                    "sent"))
+    store.set_box(b.key, step=2, cap=50, cap_day="2026-12-22")
+    clock.set("2026-12-23 09:00", "America/Chicago")
+    assert ramp.today_cap(store, o, b, "2026-12-23", clock.now()) == 60          # 50 reached, a clean day: one step
+    new = box(2)
+    assert ramp.today_cap(store, o, new, "2026-12-23", clock.now()) == 6          # a new mailbox starts at 6

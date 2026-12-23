@@ -71,18 +71,30 @@ def ask_json(system: str, user: str, schema: dict) -> dict | None:
     if not enabled() or _state["calls"] >= MAX_CALLS:
         return None
     _state["calls"] += 1
+    return ask_json_unbudgeted(system, user, schema)
+
+
+def ask_json_unbudgeted(system: str, user: str, schema: dict, *, temperature: float = 0.2, timeout: float = 0,
+                        slow_ok: bool = False) -> dict | None:
+    """ask_json without the per-run count of reply helps (the qualifier keeps its own budget). Never raises.
+    slow_ok: an answer that takes too long is just no answer (the AI stays on for the next question); only an AI that
+    cannot be reached is switched off for the rest of the run."""
+    if not enabled():
+        return None
     payload = {"model": model(), "stream": False, "format": schema, "think": False, "keep_alive": "10m",
-               "options": {"temperature": 0.2, "num_ctx": 4096},
+               "options": {"temperature": temperature, "num_ctx": 4096},
                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     try:
         try:
-            out = _post("/api/chat", payload, _timeout())
+            out = _post("/api/chat", payload, timeout or _timeout())
         except urllib.error.HTTPError as e:
             if e.code != 400:
                 raise
             payload.pop("think")                # an older Ollama or a model without that switch
-            out = _post("/api/chat", payload, _timeout())
-    except (urllib.error.URLError, OSError, ValueError, TimeoutError):
+            out = _post("/api/chat", payload, timeout or _timeout())
+    except (urllib.error.URLError, OSError, ValueError, TimeoutError) as e:
+        if slow_ok and not isinstance(getattr(e, "reason", e), ConnectionRefusedError):
+            return None                         # slow or one bad answer (the graphics card busy): try the next one
         _state["broken"] = True                 # not running: don't try again in this run
         return None
     text = _THINK.sub("", str(((out or {}).get("message") or {}).get("content") or "")).strip()

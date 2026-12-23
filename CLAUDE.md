@@ -61,3 +61,10 @@ commands to type, one per line, and say what each does. They want straight answe
   first follow-up 3 to 5 days later: due follow-ups go first (the 5-day window closing soonest first), and a mailbox
   starts only as many new businesses as leave room for the follow-ups owed in the next days (engine._room_for_new).
   The same on AR. Plant Parlour: only its daily limit (50).
+- Skip chains before the first e-mail (owner, 22 Dec 2026: "only skip chains for now. Not the full team"): on
+  WorldReach (wr) only, settings.txt QUALIFIER=yes switches on outreach/qualify.py. Before a first e-mail it reads the
+  business's website and skips franchises, businesses with 3 or more of their own locations, and larger firms (rules
+  first, then the laptop's model listing the business's own locations); "nationwide", one or two locations, or no
+  readable website never skip a business, and the model being off keeps it. Verdicts are remembered (table
+  `qualified`). E-mail wording, follow-ups and every daily limit are unchanged; no researcher or writer text goes
+  into a live e-mail. wr2, wr3 and AR stay without it.
