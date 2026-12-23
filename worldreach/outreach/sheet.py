@@ -23,6 +23,8 @@ TABS = {
                 "To Mailbox", "Key"],
     "whatsapp": ["Date", "Lead ID", "Business", "Category", "Area", "Number", "Why", "Message", "Open Chat", "Result",
                  "Key"],
+    "team": ["Date", "Lead ID", "Business", "Website", "Fit", "Fit Reason", "Fact Found", "Their Sentence", "Page",
+             "Opening Sent", "E-mail Used", "Why Standard", "Status", "Mailbox", "Key"],
     "dnc": ["Email or Phone", "Reason", "Added", "Source"],
     "dashboard": ["What", "Now", "Details"],
     "report": ["Date", "Time", "Mode", "Mailboxes", "Limit Today", "Sent Today", "New E-mails", "Follow-ups",

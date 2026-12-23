@@ -142,6 +142,9 @@ class Engine:
         self.misfits: dict[str, int] = {}          # why businesses were left out as a poor fit (this run)
         # chains, franchises and larger firms, by their website (settings QUALIFIER=yes; WorldReach only, 22 Dec 2026)
         self.qualifier = Q.Qualifier(store) if o["email"].get("qualifier") else None
+        # the agent team on live first e-mails (settings TEAM=yes, owner 23 Dec 2026): a checked opening or the standard
+        from ..team import live as TEAM
+        self.team = TEAM.LiveTeam(store, o) if self.live and o["email"].get("team") else None
         self.qualify_new = self.live               # judge new businesses only on a live run (dry runs use memory)
         self.status_updates: dict[str, dict[str, str]] = {}     # market -> lead key -> Status
         self.new_replies: list[dict] = []
@@ -837,7 +840,10 @@ class Engine:
         name = (box.name if box else "") or self.o["sender"]["name"]
         addr = box.address if box else item.box
         if item.kind == "new":
-            subject, body = T.first_email(item.lead, self.o, mailbox_name=name)
+            if self.team is not None:
+                subject, body = self.team.first_email(item.lead, self.o, name)
+            else:
+                subject, body = T.first_email(item.lead, self.o, mailbox_name=name)
             path = first_pdf(self.o)
             attach = [(_pdf_name(self.o), path.read_bytes())] if path else None
             msg = build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject, body=body,
@@ -956,6 +962,8 @@ class Engine:
                                     "VALUES(?,?,?,?,?,?,?,?,?)",
                                     (addr, lead.key, item.box, item.step, msgid, now, day, res.status,
                                      res.detail[:300] if res.status != "sent" else None))
+            if self.team is not None and item.kind == "new":
+                self.team.sent(lead, addr, item.box, msgid, day, now)
             if res.status == "invalid":
                 self.store.suppress(addr, "email", f"rejected by the mail server ({res.code})", "bounce")
                 if item.thread is None:
@@ -1183,6 +1191,9 @@ class Engine:
         sheet.rewrite("dashboard", self._dashboard_rows())
         sheet.rewrite("outreach", self._outreach_rows())
         sheet.rewrite("preview", self.preview)
+        if self.live and (self.team is not None or self.qualifier is not None):
+            from ..team import live as TEAM
+            sheet.rewrite("team", TEAM.sheet_rows(self.store, tz, fmt_local))
         if self.new_replies:
             rows = []
             for r in self.new_replies:
@@ -1274,6 +1285,11 @@ class Engine:
         if self.misfits:
             note = ("not written to as a poor fit: " +
                     ", ".join(f"{n} {why}" for why, n in sorted(self.misfits.items(), key=lambda x: -x[1])))
+            if note not in self.notes:
+                self.notes.append(note)
+        if self.team is not None and (self.team.stats["team"] or self.team.stats["standard"]):
+            note = (f"agent team: {self.team.stats['team']} first e-mail(s) with a checked opening, "
+                    f"{self.team.stats['standard']} with the standard one")
             if note not in self.notes:
                 self.notes.append(note)
         return {"status": status, "mode": "live" if self.live else "dry-run", **self.stats,

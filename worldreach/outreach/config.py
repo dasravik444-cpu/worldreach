@@ -27,6 +27,7 @@ DEFAULTS: dict = {
                "notify_email": "", "booking_link": ""},
     "email": {
         "enabled": True,
+        "team": False,              # settings.txt TEAM=yes: the agent team writes checked openings (team/live.py)
         "qualifier": False,         # settings.txt QUALIFIER=yes: outreach/qualify.py before first e-mails
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
         "follow_up_days": [4, 9],
@@ -81,7 +82,7 @@ DEFAULTS: dict = {
     "whatsapp": {"enabled": True, "start_per_day": 5, "step": 5, "step_every_days": 3, "max_per_day": 25,
                  "max_waiting_days": 5},
     "tabs": {"outreach": "Outreach", "preview": "Email Preview", "replies": "Replies", "whatsapp": "WhatsApp Queue",
-             "dnc": "Do Not Contact", "report": "Outreach Report", "dashboard": "Dashboard"},
+             "dnc": "Do Not Contact", "report": "Outreach Report", "dashboard": "Dashboard", "team": "Agent Team"},
     "texts": {},                          # replace a text: [texts] first = "...", subjects = [...], see templates.py
     "hooks": {},
 }
@@ -186,6 +187,8 @@ def load(path: str | Path | None = None, settings: dict | None = None) -> dict:
         # QUALIFIER=yes (owner, 22 Dec 2026, WorldReach only): skip chains, franchises and larger firms by their
         # website before a first e-mail (outreach/qualify.py)
         o["email"]["qualifier"] = S.flag(settings, "QUALIFIER", False)
+        # TEAM=yes (owner, 23 Dec 2026): researcher, writer (opening only) and checker on live first e-mails
+        o["email"]["team"] = S.flag(settings, "TEAM", False)
     from .. import instance as I
 
     s = settings or {}

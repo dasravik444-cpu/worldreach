@@ -68,3 +68,13 @@ commands to type, one per line, and say what each does. They want straight answe
   readable website never skip a business, and the model being off keeps it. Verdicts are remembered (table
   `qualified`). E-mail wording, follow-ups and every daily limit are unchanged; no researcher or writer text goes
   into a live e-mail. wr2, wr3 and AR stay without it.
+- The agent team live (owner, 23 Dec 2026: "Agent team on AR, WorldReach, Intl 2 and Intl 3, running live: researcher,
+  qualifier (chain filter already live), writer for the opening only, and the checker gating every e-mail. If an opening
+  fails the check, the standard e-mail goes out. Qwen writes openings while the Gemini key is refused"): settings.txt
+  TEAM=yes switches on worldreach/team/live.py on wr, wr2 and wr3 (QUALIFIER=yes on all three). For a first e-mail the
+  researcher takes one checked fact from the business's own website, the writer makes ONE opening sentence of it, and
+  the checker (rules plus the laptop's model) must pass it; otherwise the standard e-mail goes. When the standard
+  opening is the SEEN sentence the offer depends on, it stays and the team's sentence goes in front of it. Greeting,
+  offer, question, signature, footer, follow-ups and every daily limit are unchanged. A time budget per run (420 s, 12
+  openings) keeps sending on time. Everything is logged in table team_log and the Sheet tab "Agent Team" (own suffix
+  per robot): fit decision, fact, sentence, page, opening sent or why the standard went, and sent/bounced/replied.
