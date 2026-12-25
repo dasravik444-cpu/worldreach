@@ -17,6 +17,7 @@ it, the standard e-mail goes.
 from __future__ import annotations
 
 import os
+import re
 import time
 
 from ..outreach import templates as T
@@ -33,6 +34,11 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS team_log(
 def enabled(settings_flag: bool) -> bool:
     return bool(settings_flag) and os.environ.get("TEAM_OFF", "").strip().lower() not in ("1", "yes", "true")
 
+
+
+def _kind(warning: str) -> str:
+    """A lint warning without its numbers ("93 words: keep it under 89" and "91 words: ..." are one kind)."""
+    return re.sub(r"\d+", "#", warning)
 
 class LiveTeam:
     def __init__(self, store, o: dict, *, clock=time.monotonic, agents=None, lint_fn=None,
@@ -98,8 +104,11 @@ class LiveTeam:
                 rec["why"] = w.get("why") or "writer: no opening"
                 return rec
             team_body = body.replace(ctx["intro"], _join(rec, ctx["intro"]), 1)
+            # Only what the team's sentence adds may stop it: a warning the standard e-mail has as well (its
+            # subject's length, say) goes out either way, so it must not send the standard instead (25 Dec 2026).
+            base = {_kind(w) for w in self.lint(subject, body, footer=ctx["footer"])}
             c = self.A.check(lead, fact, rec["opening"], team_body, ctx["footer"],
-                             lambda b: self.lint(subject, b, footer=ctx["footer"]))
+                             lambda b: [w for w in self.lint(subject, b, footer=ctx["footer"]) if _kind(w) not in base])
             if c.get("ok"):
                 rec["used"] = "team"
             else:
