@@ -104,3 +104,35 @@ def test_the_time_budget_per_run_holds(tmp_path, monkeypatch):
         now[0] += 10
     assert len(calls) == 2
     assert [r["why"] for r in team.pending.values()][2:] == ["team time for this run used up"] * 2
+
+
+def test_only_warnings_the_team_sentence_adds_can_stop_it(tmp_path, monkeypatch):
+    """A lint warning the standard e-mail has too (its subject's length) goes out either way (25 Dec 2026)."""
+    seen = []
+
+    def check(lead, fact, op, body, footer, lint_fn):
+        got = lint_fn(body)
+        seen.append(got)
+        return {"ok": not got, "problems": got}
+
+    fake_agents(monkeypatch)
+    monkeypatch.setattr(A, "check", check)
+
+    def lint(subject, body, footer=""):
+        out = ["the subject has 62 characters: keep it under 60"]
+        if "BLACKBARN" in body:
+            out.append("words in capitals: BLACKBARN")
+        return out
+
+    store = Store(str(tmp_path / "o.sqlite"))
+    o = outreach_config(email={"attachment": "", "attach_follow_ups": False, "team": True})
+    lead = make_leads(1)[0]
+    subject, body = T.first_email(lead, o, mailbox_name="")
+    team = L.LiveTeam(store, o, lint_fn=lint)
+    assert team.first_email(lead, o, "")[1] != body                  # the subject's length no longer stops it
+    assert seen[-1] == []
+    monkeypatch.setattr(A, "write", lambda lead, fact, intro: {"opening": "BLACKBARN has run since 1987.", "by": "q"})
+    team2 = L.LiveTeam(store, o, lint_fn=lint)
+    lead2 = make_leads(2)[1]
+    assert team2.first_email(lead2, o, "")[1] == T.first_email(lead2, o, mailbox_name="")[1]
+    assert seen[-1] == ["words in capitals: BLACKBARN"]                 # what the team adds still stops it
