@@ -30,9 +30,9 @@ edge_start = "07:00"
 edge_end = "20:00"
 core_share = 0.72
 days = ["mon", "tue", "wed", "thu", "fri"]
-# Nothing goes out on these dates (public holidays in the US and UK).
-skip_dates = ["2026-11-26", "2026-11-27", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-28", "2026-12-31",
-              "2027-01-01", "2027-01-18", "2027-02-15", "2027-04-02", "2027-04-05", "2027-05-31", "2027-07-05"]
+# Nothing goes out on these dates. The owner (25 Dec 2026: "why haven't 3 of the international robots sent any
+# mails, fix the issue"): the US/UK holidays from 25 Dec 2026 on are taken off, so the robots send every working day.
+skip_dates = ["2026-11-26", "2026-11-27", "2026-12-24"]
 # The kinds of business written to first (the strongest fit for what we sell).
 # 17 Dec 2026: law firms and home services added (they answer cold e-mail best in the 2025-26 data).
 boost_categories = ["gym", "studio", "martial_arts", "salon", "spa", "legal", "home_services"]
