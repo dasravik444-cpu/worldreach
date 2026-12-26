@@ -595,8 +595,16 @@ def cmd_summary(a) -> int:
     to = str(o["sender"].get("notify_email") or "").strip()
     if not to and boxes:
         to = boxes[0].address
+    senders = sorted(boxes, key=lambda b: b.key in paused)       # a paused mailbox only if no other is left
+    other = str(settings.get("SUMMARY_FROM_ROBOT") or "").strip()
+    if other:
+        # The owner (26 Dec 2026): Intl 3's summary landed in Spam; only the summary goes out from another robot's
+        # mailbox (whose summaries arrive), read from that robot's own settings.txt. Business e-mails are unchanged.
+        theirs = [b for b in S.mailboxes(S.read_file(Path(other).expanduser() / "settings.txt"))
+                  if not b.same_as and not b.problem()]
+        senders = theirs + senders
     offline = False
-    for box in sorted(boxes, key=lambda b: b.key in paused):      # a paused mailbox only if no other is left
+    for box in senders:
         mailbox = open_mailbox(box)
         try:
             res = mailbox.send(build_message(sender_name="WorldReach", sender_addr=box.address, to=to,
@@ -852,7 +860,7 @@ def print_client_report(r: dict) -> None:
 
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
             "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "HEARTBEAT_URL", "SENDING_PLAN", "OUTLOOK_CLIENT_ID",
-            "ROBOT_LEAD_MINUTES", "QUALIFIER", "TEAM")
+            "ROBOT_LEAD_MINUTES", "QUALIFIER", "TEAM", "SUMMARY_FROM_ROBOT")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:
